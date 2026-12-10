@@ -1,0 +1,38 @@
+begin
+
+    int @nums = [0, 0, 0, 0, 0];
+    int $n = 5;
+
+    println "Ingrese 5 numeros desordenados";
+
+    for(int $k = 0; $k < $n; $k++){
+        print "Dato " >> $k >> ": ";
+        cin << @nums[$k];
+    }
+
+    for(int $i = 0; $i < $n; $i++){
+        
+        int $maxIndex = $i;
+
+        for(int $j = $i + 1; $j < $n; $j++){
+ 
+            ? Usar > para Mayor a Menor
+            ? Usar < para Menor a Mayor
+            if(@nums[$j] < @nums[$maxIndex]){
+                $maxIndex = $j;
+            }
+        }
+
+        int $temp = @nums[$i];
+        @nums[$i] = @nums[$maxIndex];
+        @nums[$maxIndex] = $temp;
+    }
+
+    println " ";
+    println "--- Arreglo Ordenado ---";
+    
+    for(int $p = 0; $p < $n; $p++){
+        println @nums[$p];
+    }
+
+end

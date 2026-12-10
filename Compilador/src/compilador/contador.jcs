@@ -1,0 +1,24 @@
+begin
+
+int @arr = [0,0,0,0,0,0,0,0,0,0];
+for(int $i = 0; $i < 10; $i++){
+    print "Ingrese elemento ">>($i+1)>>": ";
+    cin<<@arr[$i];
+}
+
+int _total(int $num){
+    int $coincidencias = 0;
+    for(int $j = 0; $j < 10; $j++){
+        if(@arr[$j] == $num){
+            $coincidencias++;
+        }
+    }
+    return $coincidencias;
+}
+int $n = 0;
+print "Ingrese un número a buscar: ";
+cin<<$n;
+
+println "El número ">>$n>>" se encontró un total de ">>_total($n)>>" veces";
+
+end

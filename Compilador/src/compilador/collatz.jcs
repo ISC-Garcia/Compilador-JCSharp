@@ -1,0 +1,23 @@
+begin
+
+int $numero = 0;
+print "Ingrese un número: ";
+cin<<$numero;
+if($numero <= 0){
+    println "El número debe ser mayor que 0";
+}
+else{
+    int $pasos = 0;
+    while($numero != 1){
+        print $numero>>endln;
+        if($numero % 2 == 0){
+            $numero = $numero / 2;
+        }
+        else{
+            $numero = $numero * 3 + 1;
+        }
+        $pasos++;
+    }
+    println "Pasos: ">>$pasos;
+}
+end

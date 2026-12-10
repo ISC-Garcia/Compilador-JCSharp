@@ -1,0 +1,47 @@
+begin
+    ? -----------------------------------------------------------------
+    ? CASOS DE PRUEBA PARA OPTIMIZACIÓN DE EXPRESIONES Y ASIGNACIONES
+    ? -----------------------------------------------------------------
+    int $a = 10;
+    int $b = 20;
+
+    ? Caso 1: Plegamiento de Constantes (Constant Folding)
+    ? El optimizador debe calcular '5 + 3' en tiempo de compilación.
+    ? CI Original: (0) +, 5, 3; (1) =, $c, (0)
+    ? CIO Esperado: (0) =, $c, 8
+    int $c = 5 + 3;
+
+    ? Caso 2: Propagación de Constantes (Constant Propagation)
+    ? El optimizador sabe que $a vale 10, por lo que puede sustituirlo.
+    ? CI Original: (0) =, $d, $a
+    ? CIO Esperado: (0) =, $d, 10
+    int $d = $a;
+
+    ? Caso 3: Simplificación Algebraica (Algebraic Simplification)
+    ? El optimizador debe reconocer y eliminar operaciones con elementos neutros.
+    ? CI Original: (0) +, $a, 0; (1) *, (0), 1; (2) =, $e, (1)
+    ? CIO Esperado: (0) =, $e, $a  (después de una propagación de copias)
+    int $e = ($a + 0) * 1;
+
+    ? Caso 4: Eliminación de Subexpresiones Comunes (Common Subexpression Elimination)
+    ? La expresión '$a + $b' se calcula dos veces. El optimizador debe
+    ? generar el cálculo una sola vez y reutilizar el resultado.
+    ? CI Original: (0) +, $a, $b; (1) =, $f, (0); (2) +, $a, $b; (3) =, $g, (2)
+    ? CIO Esperado: (0) +, $a, $b; (1) =, $f, (0); (2) =, $g, (0)
+    int $f = $a + $b;
+    int $g = $a + $b;
+
+    ? Caso 5: Propagación de Copias (Copy Propagation)
+    ? Ya que $h es solo una copia de $f, el optimizador puede reemplazar
+    ? los usos de $h por $f directamente.
+    ? CI Original: (0) =, $h, $f; (1) PRINT, $h, -
+    ? CIO Esperado: (0) =, $h, $f; (1) PRINT, $f, -
+    int $h = $f;
+    print $h;
+
+    ? Caso 6: Eliminación de Código Muerto (Dead Code Elimination)
+    ? La primera asignación a $k es inútil porque su valor se sobrescribe
+    ? inmediatamente sin haber sido utilizado. El optimizador debe eliminarla.
+    int $k = 5;  ? Esta línea es código muerto.
+    $k = 10;
+end

@@ -1,0 +1,149 @@
+begin
+    ? -----------------------------------------------------------------
+    ? --- Programa de Desafío Final (desafio.jcs) ---
+    ?
+    ? --- v2 - Corregido para ser 100% compatible con JCSharp.jj
+    ? --- 1. Se corrigió el 'switch' para usar una variable temporal,
+    ? ---    ya que el parser  no acepta expresiones.
+    ? -----------------------------------------------------------------
+
+    ? --- Test 6: Múltiples Punteros Globales ---
+    int @arrint = [0, 0, 0, 0, 0];
+    string @arrstr = ["", "", "", "", ""];
+    float @arrfloat = [0.0, 0.0, 0.0, 0.0, 0.0];
+
+    ? --- Test 1 y 6: Función VOID con Efectos Secundarios (Anti-Optimizador) ---
+    void _modificarGlobales() {
+        print "--- Test 1: Modificando Globales ---";
+        print "Ingresa un indice (0-4):";
+        int $idx = 0;
+        cin << $idx;
+        
+        print "Ingresa un entero:";
+        int $valint = 0;
+        cin << $valint;
+        @arrint[$idx] = $valint;
+
+        print "Ingresa un string:";
+        string $valstr = "";
+        cin << $valstr;
+        @arrstr[$idx] = $valstr;
+    }
+
+    ? --- Test 4: Prueba de Registros 'caller-saved' (idiv, call) ---
+    int _f2(int $p2) {
+        print "    -> Entro en f2 con $p2 (debe ser 20)";
+        print "    -> Probando 'call'. $p2 sigue siendo 20: " >> $p2;
+        
+        int $div = $p2 / 2; ? 10. Esto usa 'idiv', que destruye rax, rdx
+        
+        print "    -> Probando 'idiv'. $p2 sigue siendo 20: " >> $p2;
+        
+        return $p2 + $div; ? 20 + 10 = 30
+    }
+
+    ? --- Test 3: Prueba de Registros 'callee-saved' (r12-r15) ---
+    int _f1(int $p1) {
+        print "  -> Entro en f1 con $p1 (debe ser 10)";
+        
+        int $resf2 = _f2($p1 + 10); ? Llama a f2(20)
+        
+        print "  -> Regreso a f1. $p1 sigue siendo 10: " >> $p1;
+        print "  -> Resultado de f2 fue (debe ser 30): " >> $resf2;
+        
+        return $p1 + $resf2; ? 10 + 30 = 40
+    }
+
+    ? --- Test 2: Prueba de Integridad de Pila (Stack) ---
+    void _testPila() {
+        print "\n--- Test 2: Integridad de Pila (Stack) ---";
+        int $sint = 1;
+        bool $sbool = true;
+        char $schar = 'A';
+        float $sfloat = 1.1;
+        string $sstr = "inicio";
+        int $i = 0;
+
+        while ($i < 2) {
+            print "  Iteracion de pila " >> $i;
+            $sint = $sint * 2;
+            $sbool = !$sbool;
+            $schar = 'Z';
+            $sfloat = $sfloat + 1.0;
+            $sstr = "fin";
+            
+            int $dummy = _f1(10); ? Debería devolver 40
+
+            $i = $i + 1;
+        }
+        
+        print "  Resultados de Pila (deben ser 4, true, 'Z', 3.1, 'fin'):";
+        print "    Int: " >> $sint;
+        print "    Bool: " >> $sbool;
+        print "    Char: " >> $schar;
+        print "    Float: " >> $sfloat;
+        print "    String: " >> $sstr;
+    }
+
+    ? --- Test 5: Prueba de Recursión (Parser y Optimizador) ---
+    int _fib(int $n) {
+        if ($n <= 1) {
+            return $n;
+        }
+        return _fib($n - 1) + _fib($n - 2);
+    }
+
+    ? ---
+    ? --- INICIO DEL PROGRAMA PRINCIPAL
+    ? ---
+    print "--- INICIO DEL DESAFIO FINAL ---";
+
+    ? --- Test 1 y 6 (Llamada) ---
+    _modificarGlobales();
+
+    ? --- Test 2, 3, 4 (Llamada) ---
+    _testPila();
+
+    ? --- Test 7: Estructuras de Control Anidadas ---
+    print "\n--- Test 7: Control Anidado ---";
+    int $j = 0;
+    while ($j < 2) {
+        print "  Iteracion While " >> $j;
+        int $k = 0; 
+        for ($k = 0; $k < 2; $k++) { ? Bucle for (de 0 a 1)
+            print "    Iteracion For " >> $k;
+            
+            ? --- INICIO DE CORRECCIÓN ---
+            ? Tu parser  no permite expresiones
+            ? en un 'switch', solo una variable.
+            int $tempSwitch = $j + $k;
+            switch ($tempSwitch) { ? Prueba de Switch
+                case 0 { print "      -> Switch 0"; }
+                case 1 {
+                    print "      -> Switch 1, rompiendo (break) for...";
+                    break; ? Prueba de BREAK
+                }
+                case 2 { print "      -> Switch 2"; }
+            }
+            ? --- FIN DE CORRECCIÓN ---
+        }
+        $j = $j + 1;
+    }
+
+    ? --- Test 5 (Llamada) ---
+    print "\n--- Test 5: Recursion (Fibonacci) ---";
+    print "Ingresa un numero para Fibonacci (ej. 7):";
+    int $nfb = 0;
+    cin << $nfb;
+    int $resfb = _fib($nfb);
+    print "  Fibonacci(" >> $nfb >> ") = " >> $resfb;
+    
+    ? --- Verificación final de Globales ---
+    print "\n--- Verificacion Globales (Test 1 y 6) ---";
+    print "  @arrint[0] = " >> @arrint[0];
+    print "  @arrstr[0] = " >> @arrstr[0];
+    print "  @arrint[1] = " >> @arrint[1];
+    print "  @arrstr[1] = " >> @arrstr[1];
+
+    print "\n--- DESAFIO FINALIZADO ---";
+end

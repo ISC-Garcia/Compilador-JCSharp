@@ -1,0 +1,15 @@
+begin
+
+print "Ingresa un número entero: ";
+int $a = 0;
+cin<<$a;
+
+
+if($a%2 == 0){
+    print "El número ">>$a>>" es par";
+}
+else{
+    print "El número ">>$a>>" es impar";
+}
+
+end

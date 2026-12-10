@@ -1,0 +1,59 @@
+begin
+    ? --- Definición de Funciones VOID ---
+
+    void _imprimeSuma(int $a, int $b) {
+        int $res = $a + $b;
+        if ($res > 0) {
+            print "  (Void 1 IF): Suma positiva: " >> $res;
+        } else {
+            print "  (Void 1 ELSE): Suma no positiva: " >> $res;
+        }
+    }
+
+    void _imprimeCheck(string $s) {
+        if ($s == "test") {
+            print "  (Void 2 IF): String es 'test'. Saliendo temprano.";
+            return; 
+        }
+        print "  (Void 2 ELSE): String no es 'test': " >> $s;
+    }
+
+    ? --- Main ---
+    print "--- INICIO TEST VOID (con READ) ---";
+
+    ? --- Test 1: _imprimeSuma (rama IF) ---
+    int $v1 = 0;
+    int $v2 = 0;
+    print "Llamando a _imprimeSuma (Test 1/2)...";
+    print "Introduce un entero (ej. 10): ";
+    cin << $v1;
+    print "Introduce otro entero (ej. 5): ";
+    cin << $v2;
+    _imprimeSuma($v1, $v2); 
+
+    ? --- Test 2: _imprimeSuma (rama ELSE) ---
+    print "Llamando a _imprimeSuma (Test 2/2)...";
+    print "Introduce un entero (ej. -10): ";
+    cin << $v1;
+    print "Introduce otro entero (ej. 5): ";
+    cin << $v2;
+    _imprimeSuma($v1, $v2); 
+
+    ? --- Test 3: _imprimeCheck (rama ELSE) ---
+    
+    ? --- CORRECCIÓN AQUÍ ---
+    string $valStr = ""; ? Renombrado de $s a $valStr
+    
+    print "Llamando a _imprimeCheck (Test 1/2)...";
+    print "Introduce un string (ej. 'hola'): ";
+    cin << $valStr; ? Usar $valStr
+    _imprimeCheck($valStr); ? Usar $valStr
+    
+    ? --- Test 4: _imprimeCheck (rama IF) ---
+    print "Llamando a _imprimeCheck (Test 2/2)...";
+    print "Introduce un string (ej. 'test'): ";
+    cin << $valStr; ? Usar $valStr
+    _imprimeCheck($valStr); ? Usar $valStr
+
+    print "--- FIN TEST VOID ---";
+end

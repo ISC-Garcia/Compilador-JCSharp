@@ -1,0 +1,13 @@
+begin
+
+int @arreglo = [0,0,0,0,0,0,0,0,0,0];
+
+for(int $i = 0; $i < 10; $i++) {
+    @arreglo[$i] = $i * $i+1;
+}
+
+for(int $j = 9; $j >=0; $j--) {
+    println @arreglo[$j];
+}
+
+end

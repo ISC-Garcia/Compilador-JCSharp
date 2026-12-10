@@ -1,0 +1,41 @@
+begin
+
+print "MENÚ DE OPERACIONES BÁSICAS";
+int $a = 0;
+print "";
+print "Escoge una opción de operación: ";
+cin<<$a;
+
+switch($a){
+    case 1{
+        print "YOU CHOSE SUMA XD";
+        int $x = 5+5;
+        print "El resultado es ">>$x;
+    }
+
+    case 2{
+        print "YOU CHOSE RESTA XD";
+        int $y = 5-5;
+        print "El resultado es ">>$y;
+    }
+
+    case 3{
+        print "YOU CHOSE MULTIPLICACIÓN XD";
+        int $z = 10*10;
+        print "El resultado es ">>$z;
+    }
+
+    case 4{
+        print "YOU CHOSE DIVISIÓN XD";
+        int $b = 10/0;
+        print "El resultado es ">>$b;
+    }
+
+    case 5{
+        print "YOU CHOSE DIVISIÓN MODULAR XD";
+        int $c = 10%10;
+        print "El resultado es ">>$c;
+    }
+}
+
+end

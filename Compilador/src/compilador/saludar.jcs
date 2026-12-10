@@ -1,0 +1,30 @@
+begin
+
+    ?ver si un número es primo o no
+    println "Determinar si un número es primo o no";
+    bool _esPrimo(int $n){
+        if($n == 1){
+            return false;
+        }
+        int $divisores = 0;
+        for(int $i = 1; $i <= $n; $i++){
+           if($n % $i == 0){
+               $divisores++;
+           }
+        }
+        if($divisores == 2){
+            return true;
+        }
+        return false;
+    }
+
+    int $numero = 0;
+    print "Ingrese un número: ";
+    cin<<$numero;
+    bool $resultado = _esPrimo($numero);
+    if($resultado){
+        println "El número es primo";
+    }else{
+        println "El número no es primo";
+    }
+end

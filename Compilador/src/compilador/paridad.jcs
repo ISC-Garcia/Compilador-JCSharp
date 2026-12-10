@@ -1,0 +1,49 @@
+begin
+
+    int $n = 0;
+    print "Ingrese numero maximo de la serie: ";
+    cin<<$n;
+
+    string _convertir(int $num){
+        if($num == 0){
+            return "0";
+        }
+
+        string $binario = "";
+
+        while($num > 0){
+            int $residuo = $num % 2;
+        
+            if($residuo == 0){
+                $binario = "0" >> $binario;
+            }
+            else{
+                $binario = "1" >> $binario;
+            }
+            
+            $num = $num / 2;
+        }
+        return $binario;
+    }
+
+    println " ";
+    println "--- LISTA DE PARES (Decimal y Binario) ---";
+    
+    for(int $i = 0; $i <= $n; $i++){
+        if($i % 2 == 0){
+            string $resBin = _convertir($i);
+            println "Decimal: " >> $i >> " | Binario: " >> $resBin;
+        }
+    }
+
+    println " ";
+    println "--- LISTA DE IMPARES (Decimal y Binario) ---";
+
+    for(int $j = 0; $j <= $n; $j++){
+        if($j % 2 != 0){
+            string $resBi = _convertir($j);
+            println "Decimal: " >> $j >> " | Binario: " >> $resBi;
+        }
+    }
+
+end

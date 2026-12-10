@@ -1,0 +1,142 @@
+?Enunciado: Declara un arreglo global de 10 posiciones. 
+?Pide al usuario que ingrese 10 números enteros positivos. 
+?Recorre el arreglo y busca el número Menor que NO sea primo-LISTO 
+?(es decir, el número compuesto más pequeño del grupo). 
+?Si todos son primos, imprime "Todos son primos". 
+?Busca el mayor que sea primo
+?Busca terminos que pertenezcan a fibonacci
+
+begin
+
+
+int $num=0;
+
+int @lista=[0,0,0,0,0,0,0,0,0,0];
+
+
+
+bool _Aux1(int $n1){
+
+
+	int $j=1;
+	int $divisores=0;
+	while($j<$n1+1){
+		if($n1%$j==0){
+			$divisores++;
+		}
+	$j++;
+	}
+	if($divisores>=3){
+	return true;}
+	else{return false;}
+}
+
+void _BuscarMenorNoPrimo(){
+	int $c=0;
+	int $contarPrimo=0;
+	int $menor=@lista[$c];
+	while($c<10){
+	int $d=@lista[$c];
+			if(_Aux1($d)){
+				if($d<$menor|| $menor<=1){
+				$menor=$d;
+				}
+			}else{$contarPrimo++;}
+	$c++;
+	}
+if($contarPrimo==10){println "=================================================";
+println "Todos los numeros eran primos. Ajua!";
+println "=================================================";
+return;}
+println "El numero menor que no es primo es: ">>$menor;
+
+}
+
+
+
+bool _Aux2(int $k){
+	int $iniciar=1;
+	int $div=0;
+	while($iniciar<$k+1){	
+		if($k%$iniciar==0){
+			$div++;
+		}
+	$iniciar++;
+	}
+if($div==2){return true;}
+else{return false;}
+
+}
+
+void _BuscarMayorPrimo(){
+	int $h=0;
+	int $suma=0;
+	int $mayor=@lista[$h];
+	while($h<10){
+	int $l=@lista[$h];
+		if(_Aux2($l)){
+				if($mayor<$l){
+					$mayor=$l;
+				}
+		}else{$suma++;}
+	$h++;
+	}
+
+if($suma==10){println "Todos los numeros eran no primos.";return;}
+println "El numero mayor que es primo es: ">>$mayor;
+
+}
+
+
+bool _Aux3(int $y){
+int $x=0;
+int $z=1;
+int $bas=0;
+int $g=1;
+	while($x+$z<$y+1){
+	$bas=$x+$z;
+	$x=$z;
+	$z=$bas;
+	$g++;
+	}
+	if($z==$y){
+	return true;	
+	}
+	else {return false;}
+	
+}
+
+
+
+void _BuscarFibonaccis(){
+	int $p=0;
+	int $q=0;
+	while($p<10){
+
+		int $t=@lista[$p];
+		if(_Aux3($t)){
+			$q++;	
+		}
+	$p++;
+	}
+print "He encontrado ">>$q>>" dentro del arreglo que pertenecen a la serie Fibonacci.";
+
+}
+
+
+
+
+
+int $i=0;
+println "Ingresa 10 numeros: ";
+	while($i<10){
+		cin<<$num;
+		@lista[$i]=$num;
+	$i++;
+	}
+
+_BuscarMenorNoPrimo();
+_BuscarMayorPrimo();
+_BuscarFibonaccis();
+
+end

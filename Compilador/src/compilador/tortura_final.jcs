@@ -1,0 +1,79 @@
+begin
+    ? -----------------------------------------------------------------
+    ? --- Programa de Prueba de Estrés (tortura_final.jcs) ---
+    ?
+    ? --- v4 - Corregido para ser 100% compatible con JCSharp.jj
+    ? --- 1. Se renombró $resultado en main a $resmain para
+    ? ---    evitar conflicto de ámbito con $resultado en _f3.
+    ? -----------------------------------------------------------------
+
+    ? --- Prueba de Pila Anidada (Callee-saved registers) ---
+    ? _f3 prueba la aritmética y la invalidación de 'idiv'.
+    int _f3(int $c) {
+        print "    -> Entrando en f3 con $c = " >> $c;
+        int $resultado = ($c * 100) / 2; ? $c=30 -> 3000/2 = 1500
+        print "    <- Saliendo de f3 con $resultado = " >> $resultado;
+        return $resultado;
+    }
+
+    ? _f2 prueba que $b sobrevive a la llamada de _f3.
+    int _f2(int $b) {
+        print "   -> Entrando en f2 con $b = " >> $b;
+        int $resf3 = _f3($b + 10); ? $b=20 -> _f3(30)
+        
+        print "   <- Saliendo de f2, $b aun debe ser 20: " >> $b;
+        
+        return $resf3 + $b; ? 1500 + 20 = 1520
+    }
+
+    ? _f1 prueba que $a sobrevive a la llamada de _f2.
+    int _f1(int $a) {
+        print "  -> Entrando en f1 con $a = " >> $a;
+        int $resf2 = _f2($a + 10); ? $a=10 -> _f2(20)
+
+        print "  <- Saliendo de f1, $a aun debe ser 10: " >> $a;
+        
+        return $resf2 + $a; ? 1520 + 10 = 1530
+    }
+
+    ? Prueba de punteros y recursión (dependiente de cin)
+    int @datos = [10, 20, 30, 40, 50, 60, 70, 80, 90, 100];
+    
+    int _sumarecursiva(int $indice) {
+        if ($indice < 0) {
+            return 0;
+        }
+        
+        int $val = @datos[$indice];
+        print "    Sumando @datos[" >> $indice >> "] = " >> $val;
+        
+        return $val + _sumarecursiva($indice - 1);
+    }
+
+    ? ---
+    ? --- INICIO DEL PROGRAMA PRINCIPAL
+    ? ---
+    print "--- Desafio Final del Generador ASM ---";
+    int $input = 0;
+    print "Para iniciar, ingresa un numero (ej. 10):";
+    cin << $input; 
+
+    ? --- Prueba de Pila Anidada ---
+    print "\n--- Test 1: Llamadas Anidadas (f1, f2, f3) ---";
+    
+    ? CORRECCIÓN: Renombrada a $resmain
+    int $resmain = _f1($input); 
+    print "  Resultado Final f1 (debe ser 1530 si input=10): " >> $resmain;
+
+
+    ? --- Prueba de Recursión y Punteros ---
+    print "\n--- Test 2: Recursion y Aritmetica de Punteros ---";
+    print "Ingresa un indice para sumar (ej. 5):";
+    cin << $input; 
+    
+    ? CORRECCIÓN: Renombrada a $resmain
+    $resmain = _sumarecursiva($input);
+    print "  Suma recursiva de @datos hasta " >> $input >> " es: " >> $resmain;
+
+    print "\n--- PRUEBA FINALIZADA ---";
+end

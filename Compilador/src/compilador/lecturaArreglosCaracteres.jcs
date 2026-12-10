@@ -1,0 +1,32 @@
+begin
+    char @c = ['-', '-', '-', '-'];
+    print "-------------------------------------";
+    print "Programa adivinador de tipos (CARACTERES)";
+    print "-------------------------------------";
+
+    ? Primera solicitud y entrada
+    print "Piensa en el primer CARACTER e ingresalo: ";
+    cin<<@c[0];
+
+    ? Segunda solicitud y entrada
+    print "Piensa en el segundo CARACTER e ingresalo: ";
+    cin<<@c[1];
+
+    ? Tercera solicitud y entrada
+    print "Piensa en el tercer CARACTER e ingresalo: ";
+    cin<<@c[2];
+
+    ? Cuarta solicitud y entrada
+    print "Piensa en el cuarto CARACTER e ingresalo: ";
+    cin<<@c[3];
+
+    print "-------------------------------------";
+    print "He adivinado!";
+    print "-------------------------------------";
+
+    ? Impresión de resultados
+    print "El caracter 1 en el que pensaste fue: ">>@c[0];
+    print "El caracter 2 en el que pensaste fue: ">>@c[1];
+    print "El caracter 3 en el que pensaste fue: ">>@c[2];
+    print "El caracter 4 en el que pensaste fue: ">>@c[3];
+end

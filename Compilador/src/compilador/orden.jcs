@@ -1,0 +1,25 @@
+begin 
+
+    int @datos = [8, 1, 4, 0, 9, 2, 6, 7, 5, 3];
+    bool $band = true;
+    
+
+    while($band != false){
+        int $base = 0;
+        $band = false;
+        while($base < 9){
+            if(@datos[$base] > @datos[$base + 1]){	
+                int $comodin = @datos[$base + 1];
+                @datos[$base + 1] = @datos[$base];
+                @datos[$base] = $comodin;
+                $band = true;
+            }
+            $base++;
+        }
+    }
+
+    for(int $i = 0; $i < 10; $i++){
+        print @datos[$i]>>" ";
+    }
+
+end

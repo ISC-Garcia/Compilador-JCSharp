@@ -1,0 +1,49 @@
+begin
+    print "--- Pruebas de Reduccion de Fuerza ---";
+
+    ? --- CASO 1: Variable * 2 ---
+    ? El optimizador deberia mostrar: 'Plegando (Red. Fuerza)'
+    ? y el .cio deberia mostrar: +, $a, $a
+    int $a = 10;
+    int $b = $a * 2;
+    print "Prueba 1 (10 * 2): " >> $b;
+
+
+    ? --- CASO 2: 2 * Variable ---
+    ? El optimizador deberia mostrar: 'Plegando (Red. Fuerza)'
+    ? y el .cio deberia mostrar: +, $c, $c
+    int $c = 20;
+    int $d = 2 * $c;
+    print "Prueba 2 (2 * 20): " >> $d;
+
+
+    ? --- CASO 3: Negativo (Variable * Variable) ---
+    ? El optimizador NO deberia mostrar 'Plegando (Red. Fuerza)'.
+    ? El .cio deberia mantener: *, $e, $e
+    int $e = 4;
+    int $f = $e * $e;
+    print "Prueba 3 (4 * 4): " >> $f;
+
+
+    ? --- CASO 4: Negativo (Variable * 3) ---
+    ? El optimizador NO deberia mostrar 'Plegando (Red. Fuerza)'.
+    ? El .cio deberia mantener: *, $g, 3
+    int $g = 7;
+    int $h = $g * 3;
+    print "Prueba 4 (7 * 3): " >> $h;
+
+
+    ? --- CASO 5: Prueba Interactiva (la mas importante) ---
+    ? El optimizador deberia mostrar: 'Plegando (Red. Fuerza)'
+    ? para la multiplicacion de $input.
+    print "--- Prueba Interactiva ---";
+    int $input = 0; ? Esta linea debe ser eliminada por DCE
+    
+    print "Ingrese un numero:";
+    cin << $input; ? Esto es un READ
+    
+    int $output = $input * 2; ? ESTA es la linea clave a optimizar
+    
+    print "El resultado (input * 2) es: " >> $output;
+    print "Fin.";
+end

@@ -1,0 +1,16 @@
+begin
+    ? -----------------------------------------------------------------
+    ? CASOS DE PRUEBA PARA OPTIMIZACIÓN DE SELECCIÓN (SWITCH)
+    ? -----------------------------------------------------------------
+
+    ? Caso 1: Eliminación de Casos Inalcanzables en Switch
+    ? Como la variable de control '$opcion' tiene un valor constante (2),
+    ? un optimizador puede eliminar todas las demás ramas 'case' y el 'default'
+    ? porque son código inalcanzable, generando un salto directo al 'case 2'.
+    int $opcion = 2;
+    switch ($opcion) {
+        case 1 { print "Inalcanzable"; }
+        case 2 { print "Alcanzable"; }
+        case 3 { print "Inalcanzable"; }
+    }
+end

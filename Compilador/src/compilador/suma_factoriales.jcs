@@ -1,0 +1,18 @@
+begin
+
+int $factorial = 1;
+int $n = 0;
+int $suma = 0;
+print "Ingresar un numero: ";
+cin<<$n;
+if($n < 0) {
+    print "No se puede calcular el factorial de un numero negativo";
+}
+else {
+    for(int $i = 1; $i <= $n; $i++) {
+        $factorial = $i * $factorial;
+        $suma+=$factorial;
+    }
+}
+print $suma;
+end

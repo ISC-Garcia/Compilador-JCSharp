@@ -1,0 +1,3338 @@
+options{
+    static = false;
+}
+
+PARSER_BEGIN(JCSharp)
+
+import java.io.*;
+import java.util.*;
+
+public class JCSharp{
+    public static int totalLexicos = 0;
+    public static int totalSintacticos = 0;
+    public static int totalSemanticos = 0;
+    public static boolean errorFatal = false;
+    public static boolean errorLLave = false;
+    public static boolean IfExistente = false;
+    public static boolean returnEnFuncion = false;
+    public Token token1;
+    public int idtokenFuncion;
+    public byte hayRetorno = 0;
+    public static boolean breakEnCiclo = false;
+    public static ArrayList<String> errores = new ArrayList<String>();
+    
+    public static CodigoIntermedio codigo = new CodigoIntermedio();
+    public static ArrayList<String> valoresArregloActual = new ArrayList<String>();
+    public static String nombreArregloActual = "";
+    public static java.util.Stack<String> pilaEtiquetasSalida = new java.util.Stack<String>();
+    public static java.util.Stack<String> pilaEtiquetasRetorno = new java.util.Stack<String>();
+    public static boolean noExiste = false;
+    public static java.util.Stack<String> pilaVariablesFor = new java.util.Stack<String>();
+
+    void saltando(int... syncKinds) {
+        Token t;
+        while (true) {
+            t = getToken(1);
+            if (t.kind == 0) {
+                token = t;
+                getNextToken();
+                return;
+            }
+            for (int kind : syncKinds) {
+                if (t.kind == kind) {
+                    if (t.kind != Fin) {
+                        getNextToken();
+                    }
+                    return;
+                }
+            }
+            getNextToken();
+        }
+    }
+
+    void recuperarErrorLexico() {
+        Token t;
+        while (true) {
+            t = getToken(1);
+            if (t.kind == EOF || t.kind == Delimitador || t.kind == Llave_Cierre) {
+                if (t.kind != EOF) {
+                    getNextToken();
+                }
+                return;
+            }
+            getNextToken();
+        }
+    }
+
+    private static void analizar(String nombre_archivo){
+ 
+        try{
+            FileReader archivo = new FileReader(nombre_archivo);
+         JCSharp parser = new JCSharp(archivo);
+         JCSharp.codigo = new CodigoIntermedio();
+         JCSharp.codigo.generarLabel("begin");
+            parser.Begin(); 
+            asignarOffsets();
+         JCSharp.codigo.generarLabel("end");
+         if(!nombre_archivo.endsWith(".jcs")){System.out.println("Querido usuario, la extensión requerida para compilar en JCSharp debe ser .jcs");return;};
+
+         if(errores.size() == 0){
+                System.out.println("No se encontraron errores :D");
+            String archivo_intermedio = "";
+             String archivo_intermedio_optimizado = "";
+             String archivo_asm = "";
+
+                if(nombre_archivo.endsWith(".jcs")){
+                archivo_intermedio = nombre_archivo.substring(0,nombre_archivo.length()-4)+".ci";
+                 archivo_intermedio_optimizado = nombre_archivo.substring(0,nombre_archivo.length()-4)+".cio";
+                 archivo_asm = archivo_intermedio_optimizado.substring(0, archivo_intermedio_optimizado.length()-4) + ".asm"; 
+                }
+
+                try {
+                PrintWriter pw = new PrintWriter(archivo_intermedio);
+                 for (String instr : JCSharp.codigo.instrucciones) {
+                     pw.println(instr);
+                    }
+                 pw.close();
+                 System.out.println("Archivo de código intermedio (.ci) generado: " + archivo_intermedio);
+                OptimizadorCI optimizador = new OptimizadorCI(archivo_intermedio);
+                 optimizador.optimizar();
+                 System.out.println("Archivo de código intermedio optimizado (.cio) generado: " + archivo_intermedio_optimizado);
+                 System.out.println("Generando archivo ensamblador: " + archivo_asm);
+                    GeneradorASM generadorAsm = new GeneradorASM(
+                        archivo_intermedio_optimizado,
+                        JCSharp.tablaDeclaraciones,
+                        JCSharp.tablaFunciones,
+                        JCSharp.tablaDimensionesArreglos,
+                        archivo_asm
+                    );
+                        
+                 generadorAsm.generar();
+                 System.out.println("Archivo .asm generado con éxito.");
+                compilarASM(archivo_asm);
+                    
+             } catch (Exception e) {
+                System.out.println("Error durante la optimización o generación: " + e.getMessage());
+                 e.printStackTrace();
+                }
+            }
+            else{
+            int totalErrores = totalLexicos + totalSintacticos + totalSemanticos;
+            System.out.println();
+                if (totalErrores > 1){ System.out.println("Se han encontrado "+totalErrores+" errores:\n");}else{ System.out.println("Se encontró "+totalErrores+" error:\n");}
+            for (int i = 0; i < errores.size(); i++) {
+                    System.out.println((i+1) + ". "+errores.get(i) + "\n");
+                }
+            System.out.println("Conteo de errores encontrados: " + totalLexicos + " léxico(s), " + totalSintacticos + " sintáctico(s), " + totalSemanticos + " semántico(s)." + "\n");
+            }
+        }
+     catch(FileNotFoundException e){
+            System.out.println("Error: archivo no encontrado -> "+nombre_archivo);
+     }
+        catch(Exception e){
+            System.out.println("Error de análisis: "+e.getMessage());
+         e.printStackTrace();
+        }
+    }
+
+    public static void main(String[] args){
+        if(args.length == 0) {
+            System.out.println("Error: Debes proporcionar el nombre del archivo.");
+            return;
+        }
+        String nombre_archivo = args[0];
+        analizar(nombre_archivo);
+    }
+    private static void compilarASM(String archivoAsm) {
+        String archivoObj = archivoAsm.replace(".asm", ".obj");
+        String archivoExe = archivoAsm.replace(".asm", ".exe");
+        boolean compilacionExitosa = false;
+
+        try {
+            String[] cmdNasm = {"nasm", "-f", "win64", archivoAsm, "-o", archivoObj};
+            System.out.println("Ejecutando NASM...");
+            Process pNasm = new ProcessBuilder(cmdNasm).inheritIO().start();
+            int exitNasm = pNasm.waitFor();
+            if (exitNasm != 0) {
+                System.out.println("Error de NASM. Código de salida: " + exitNasm);
+                return;
+            }
+            System.out.println("Archivo .obj generado.");
+            String[] cmdGcc = {"gcc", archivoObj, "-o", archivoExe};
+            System.out.println("Ejecutando GCC (Linker)...");
+            Process pGcc = new ProcessBuilder(cmdGcc).inheritIO().start();
+            int exitGcc = pGcc.waitFor();
+            if (exitGcc != 0) {
+                System.out.println("Error de GCC. Código de salida: " + exitGcc);
+                return;
+            }
+            System.out.println("¡Archivo .exe ejecutable generado: " + archivoExe + "!");
+            compilacionExitosa = true;
+
+        } catch (IOException e) {
+            System.out.println("Error de E/S durante la compilación: " + e.getMessage());
+        } catch (InterruptedException e) {
+            System.out.println("Proceso de compilación interrumpido.");
+            Thread.currentThread().interrupt();
+        } catch (Exception e) {
+            System.out.println("Error inesperado durante la compilación: " + e.getMessage());
+            System.out.println("Asegúrate de que 'nasm' y 'gcc' (MinGW) estén en el PATH de tu sistema.");
+        }
+
+        if (compilacionExitosa) {
+            System.out.println("\n--- Ejecutando el programa compilado ---");
+            try {
+                System.out.println("Limpiando pantalla...");
+                System.out.println("Ejecutando: " + archivoExe);
+                new ProcessBuilder("cmd", "/c", "cls").inheritIO().start().waitFor();
+                Thread.sleep(100);
+                Process pExe = new ProcessBuilder(archivoExe).inheritIO().start();
+                int exitExe = pExe.waitFor();
+                System.out.println("--- Ejecución terminada (Código de salida: " + exitExe + ") ---");
+
+            } catch (IOException e) {
+                System.out.println("Error al intentar ejecutar el archivo .exe: " + e.getMessage());
+            } catch (InterruptedException e) {
+                System.out.println("Ejecución del .exe interrumpida.");
+                Thread.currentThread().interrupt();
+            } catch (Exception e) {
+                System.out.println("Error inesperado al ejecutar el .exe: " + e.getMessage());
+            }
+        }
+    }
+
+    public void insertarSimbolos1(Token identificador, int tipo){
+        String resultado = InsertarSimbolo(identificador, tipo);
+        if(resultado != " "){
+            totalSemanticos++;
+            errores.add(resultado);
+        }
+    }
+
+    public void insertarSimbolosFuncion(Token identificador, int tipo, String[][]parametros){
+        String resultado = InsertarSimboloFuncion(identificador, tipo, parametros);
+        if(resultado != " "){
+            totalSemanticos++;
+            errores.add(resultado);
+        }
+    }
+
+    private static boolean tipoCompatible(int tipoArg, int tipoParamEsperado) {
+        switch (tipoParamEsperado) {
+            case 20:return tipoArg == JCSharp.TOK_DATO_ENTERO;
+            case 21:return tipoArg == JCSharp.TOK_DATO_FLOTANTE;
+            case 22: return tipoArg == JCSharp.TOK_DATO_CADENA;
+            case 23: return tipoArg == JCSharp.TOK_DATO_CARACTER;
+            case 24: return tipoArg == JCSharp.TOK_DATO_BOOLEANO;
+            default: return false;
+        }   
+    }
+
+    private static String tipoDato(int tipoParamEsperado){
+        switch(tipoParamEsperado){
+            case 20: return "int";
+            case 21: return "float";
+            case 22: return "string";
+            case 23: return "char";
+            case 24: return "bool";
+            default: return "desconocido";
+        }
+    }
+
+    public void checarAsignaciones1(Token tokenIzq, Token tokenAsig){
+        String resultado = JCSharp.checkAsing(tokenIzq, tokenAsig);
+        if(resultado != " "){
+            totalSemanticos++;
+            errores.add(resultado);
+        }
+    }
+
+    public void checkVariable1(Token checkTok){
+        String resultado = JCSharp.checkVariable(checkTok);
+        if(resultado != " "){
+            totalSemanticos++;
+            errores.add(resultado);
+            noExiste = true;
+        }
+    }
+
+    public void checkVariable2(Token checkTok){
+        String resultado = JCSharp.checkVariable(checkTok);
+        if(resultado != " "){
+            totalSemanticos++;
+            errores.add(resultado);
+            return;
+        }
+        condicionales3(checkTok);
+    }
+
+    public void checkVariable3(Token checkTok){
+        String resultado = JCSharp.checkVariable(checkTok);
+        if(resultado != " "){
+            totalSemanticos++;
+            errores.add(resultado);
+            return;
+        }
+        condicionales4(checkTok);
+    }
+
+    public void checkVariable4(Token checkTok){
+        String resultado = JCSharp.checkVariable(checkTok);
+        if(resultado != " "){
+            totalSemanticos++;
+            errores.add(resultado);
+            return;
+        }
+        condicionales7(checkTok);
+    }
+
+    public void condicionales(NodoAST condicion){
+        if (condicion != null && !condicion.esError) {
+            Integer tipoCond = JCSharp.evaluarExpresion(condicion);
+            if (tipoCond == null || tipoCond != JCSharp.TOK_DATO_BOOLEANO) {
+                errores.add( JCSharp.formatoError(
+                    condicion.token != null ? condicion.token : new Token(),
+                    "La condición no es de tipo booleano.",
+                    "Use una expresión booleana"
+                ));
+                totalSemanticos++;
+            }
+        }
+    }
+
+    public void condicionales2(NodoAST condicion){
+        if (condicion != null && !condicion.esError) {
+            Integer tipoCond = JCSharp.evaluarExpresion(condicion);
+            if (tipoCond == null || tipoCond == JCSharp.TIPO_ERROR || tipoCond == JCSharp.TIPO_NO_DECLARADO) {
+                errores.add(JCSharp.formatoError(
+                    condicion.token != null ? condicion.token : new Token(),
+                    "No es posible determinar la expresión que se desea imprimir",
+                    "Verifique el valor o expresión y sus tipos de datos"
+                ));
+                totalSemanticos++;
+            }
+        }
+    }
+
+    public void condicionales3(Token variable){
+        Integer idToken = JCSharp.tablaDeclaraciones.get(variable.image).tipoDato;
+        if(idToken != JCSharp.TOK_DATO_ENTERO){
+          errores.add(JCSharp.formatoError(
+                    variable,
+                    "La variable de control no es de tipo entero",
+                    "Asegúrese de haber declarado la variable de control de tipo entero"
+                ));
+                totalSemanticos++;  
+        }
+    }
+
+    public void condicionales4(Token variable){
+        Integer idToken = JCSharp.tablaDeclaraciones.get(variable.image).tipoDato;
+        if(idToken != JCSharp.TOK_DATO_ENTERO && idToken != JCSharp.TOK_DATO_FLOTANTE){
+            errores.add( JCSharp.formatoError(
+                    variable,
+                    "El parámetro no es un valor entero o flotante",
+                    "Asegúrese de que los 3 parámetros del for sean enteros o flotantes"
+            ));
+            totalSemanticos++;  
+        }
+    }
+
+    public void condicionales5(Token variable){
+        if(variable.kind != JCSharp.TOK_ENTERO_LITERAL && variable.kind != JCSharp.TOK_FLOTANTE_LITERAL){ // <-- CAMBIO AQUÍ
+            errores.add( JCSharp.formatoError(
+                variable,
+                "El parámetro no es un valor entero o flotante", // <-- MENSAJE ACTUALIZADO
+                "Asegúrese de que los 3 parámetros del for sean enteros o flotantes"
+            )); 
+            totalSemanticos++;  
+        }
+    }
+
+    public void condicionales6(Token variable){
+        if(variable.kind != JCSharp.TOK_ENTERO_LITERAL){
+          errores.add( JCSharp.formatoError(
+                    variable,
+                    "El valor del case no es entero",
+                    "Coloque un valor entero para cada caso"
+                ));
+                totalSemanticos++;  
+        }
+    }
+
+    public void condicionales7(Token variable){
+        if(variable.kind != JCSharp.TOK_ENTERO_LITERAL){
+          errores.add( JCSharp.formatoError(
+                    variable,
+                    "La posición del arreglo no es numéricamente entero",
+                    "Coloque un valor entero para la posición del arreglo"
+                ));
+                totalSemanticos++;  
+        }
+    }
+
+
+    public String devolverRetorno(NodoAST nodo) {
+        if (nodo == null) return "";
+
+        if (nodo.esHoja()) {
+            String valor = nodo.token.image;
+            if (nodo.signo != null && nodo.signo.equals("-")) {
+                valor = "-" + valor;
+            }
+            return valor;
+        }
+
+        if (nodo.esBinario()) {
+            String refIzq = devolverRetorno(nodo.izq);
+            String refDer = devolverRetorno(nodo.der);
+
+            String temp = JCSharp.codigo.nuevoTemporal();
+            JCSharp.codigo.generar(temp, refIzq, nodo.token.image, refDer); 
+            return temp;
+        }
+
+        if (nodo.esUnario()) {
+            String ref = devolverRetorno(nodo.der);
+            String temp = JCSharp.codigo.nuevoTemporal();
+            JCSharp.codigo.generar(temp + " = -" + ref);
+            return temp;
+        }
+
+        if (nodo.esError) return "ERROR";
+
+        return "";
+    }
+
+
+    public String generarCodigoDesdeAST(NodoAST nodo) {
+        if (nodo == null) return ""; 
+        if (nodo.esError) return "ERROR_CI";
+        if ("RETURN".equals(nodo.tipo)) { 
+            String exprRef = generarCodigoDesdeAST(nodo.der); 
+            return JCSharp.codigo.generarReturn(exprRef);
+        }
+
+        if ("CALL".equals(nodo.tipo)) { 
+            if (nodo.argumentos != null) { 
+                for (NodoAST arg : nodo.argumentos) { 
+                    String refArg = generarCodigoDesdeAST(arg); 
+                    JCSharp.codigo.generarParam(refArg); 
+                }
+            }
+            return JCSharp.codigo.generarCall(nodo.token.image, nodo.argumentos != null ? nodo.argumentos.size() : 0);
+        }
+        if (nodo.token != null && nodo.token.kind == Identificador_Arreglo && !nodo.esHoja()) {
+            String tempAddr = generarCodigoDireccionArreglo(nodo);
+            if ("ERROR_DIRECCION".equals(tempAddr)) {
+                return "ERROR_CI_DIRECCION";
+            }
+            String tempValue = JCSharp.codigo.nuevoTemporal();
+            JCSharp.codigo.generar(tempValue, "*" + tempAddr);
+            return tempValue;
+        }
+        if (nodo.esHoja()) {
+            if (nodo.token.kind == TOK_SALTO_DE_LINEA) { 
+                return "\"\\n\"";
+            }
+            return nodo.token.image;
+        }
+
+        if (nodo.esBinario()) {
+            String refIzq = generarCodigoDesdeAST(nodo.izq);
+            String refDer = generarCodigoDesdeAST(nodo.der);
+            String operadorCI = nodo.token.image.equals(">>") ? "CONCAT" : nodo.token.image;
+            switch (operadorCI) {
+                case "=":
+                    JCSharp.codigo.generar(refIzq, refDer);
+                    return refDer;
+                
+                case "+=":
+                case "-=":
+                case "*=":
+                case "/=":
+                case "%=":
+                    String opAritmetico = operadorCI.substring(0, operadorCI.length() - 1);
+                    String tempVal = JCSharp.codigo.generar("", refIzq, opAritmetico, refDer);
+                    JCSharp.codigo.generar(refIzq, tempVal);
+                    
+                    return tempVal;
+            }
+            
+            return JCSharp.codigo.generar("", refIzq, operadorCI, refDer);
+        }
+
+        if (nodo.esUnario()) { 
+            String ref = generarCodigoDesdeAST(nodo.der); 
+            String operador = nodo.token.image; 
+
+            switch (operador) { 
+                case "!": 
+                    return JCSharp.codigo.generarUnario("NOT", ref);
+                case "-": 
+                    return JCSharp.codigo.generarUnario("neg", ref);
+                case "+": 
+                    return ref;
+                case "++": {
+                    String tempInc = JCSharp.codigo.generar("", ref, "+", "1");
+                    JCSharp.codigo.generar(ref, tempInc);
+                    return tempInc;
+                }
+                case "--": {
+                    String tempDec = JCSharp.codigo.generar("", ref, "-", "1");
+                    JCSharp.codigo.generar(ref, tempDec);
+                    return tempDec;
+                }
+                default:
+                    return ref;
+            }
+        }
+
+        return "";
+    }
+   
+    public String generarCodigoDireccionArreglo(NodoAST nodo) {
+        if (nodo == null || nodo.token == null || nodo.token.kind != Identificador_Arreglo || nodo.esHoja()) {
+            return "ERROR_DIRECCION"; 
+        }
+
+        String tempIndex1 = generarCodigoDesdeAST(nodo.izq); 
+        String tempIndex2 = (nodo.der != null) ?
+            generarCodigoDesdeAST(nodo.der) : null;
+        ArregloSimbolo simbolo = JCSharp.tablaDimensionesArreglos.get(nodo.token.image);
+        int tamanoDelTipo = 4;
+        if (simbolo != null) { 
+            tamanoDelTipo = JCSharp.getTamanoEnBytes(simbolo.tipoDato); 
+        }
+        String tamanoStr = String.valueOf(tamanoDelTipo);
+        String tempAddr;
+        if (tempIndex2 != null) {
+            if (simbolo != null) {
+                String maxDim1 = String.valueOf(simbolo.dimension1 - 1);
+                String maxDim2 = String.valueOf(simbolo.dimension2 - 1);
+                JCSharp.codigo.generarCheckBounds(tempIndex1, maxDim1);
+                JCSharp.codigo.generarCheckBounds(tempIndex2, maxDim2);
+            }
+            String colsStr = (simbolo != null) ?
+                String.valueOf(simbolo.dimension2) : "10"; 
+            
+            String tempRowOffset = JCSharp.codigo.generar("", tempIndex1, "*", colsStr); 
+            String tempColOffset = JCSharp.codigo.generar("", tempRowOffset, "+", tempIndex2); 
+            String tempTotalOffset = JCSharp.codigo.generar("", tempColOffset, "*", tamanoStr); 
+            tempAddr = JCSharp.codigo.generar("", nodo.token.image, "+", tempTotalOffset); 
+        } else {
+            if (simbolo != null) {
+                String maxDim1 = String.valueOf(simbolo.dimension1 - 1);
+                JCSharp.codigo.generarCheckBounds(tempIndex1, maxDim1);
+            }
+
+            String tempOffset = JCSharp.codigo.generar("", tempIndex1, "*", tamanoStr); 
+            tempAddr = JCSharp.codigo.generar("", nodo.token.image, "+", tempOffset);
+        }
+        return tempAddr; 
+    }
+
+    private boolean esExpresionConstante(NodoAST nodo) {
+        if (nodo == null) return false;
+        
+        if (nodo.esHoja()) {
+            Token tok = nodo.token;
+            return tok.kind == JCSharp.TOK_ENTERO_LITERAL || 
+                tok.kind == JCSharp.TOK_FLOTANTE_LITERAL ||
+                tok.kind == JCSharp.TOK_TRUE || tok.kind == JCSharp.TOK_FALSE ||
+                tok.kind == JCSharp.TOK_TEXTO_CADENA ||
+                tok.kind == JCSharp.TOK_TEXTO_CARACTER;
+        }
+        
+        if (nodo.esBinario()) {
+            return esExpresionConstante(nodo.izq) && esExpresionConstante(nodo.der);
+        }
+        
+        if (nodo.esUnario()) {
+            return esExpresionConstante(nodo.der);
+        }
+        
+        return false;
+    }
+
+    private boolean evaluarConstante(NodoAST nodo) {
+        if (nodo == null) return false;
+        
+        if (nodo.esHoja()) {
+            Token tok = nodo.token;
+            switch (tok.kind) {
+                case JCSharp.TOK_ENTERO_LITERAL:
+                    return Integer.parseInt(tok.image) != 0;
+                case JCSharp.TOK_FLOTANTE_LITERAL:
+                    return Float.parseFloat(tok.image) != 0.0f;
+                case JCSharp.TOK_TRUE:
+                    return tok.image.equals("true");
+                case JCSharp.TOK_FALSE:
+                    return tok.image.equals("true");
+                case JCSharp.TOK_TEXTO_CARACTER:
+                    return tok.image.length() > 2 && tok.image.charAt(1) != 0;
+                default:
+                    return false;
+            }
+        }
+        
+        if (nodo.esBinario()) {
+            boolean leftVal = evaluarConstante(nodo.izq);
+            boolean rightVal = evaluarConstante(nodo.der);
+            String operador = nodo.token.image;
+            
+            switch (operador) {
+                case "&&": return leftVal && rightVal;
+                case "||": return leftVal || rightVal;
+                case ">":
+                    
+                    return true;
+                case "<": return true;
+                case ">=": return true;
+                case "<=": return true;
+                case "==": return leftVal == rightVal;
+                case "!=": return leftVal != rightVal;
+                default: return true;
+            }
+        }
+        
+        if (nodo.esUnario()) {
+            boolean childVal = evaluarConstante(nodo.der);
+            if (nodo.signo != null && nodo.signo.equals("-")) {
+                return !childVal;
+            }
+            return childVal;
+        }
+        
+        return true;
+    }
+
+    public static class NodoAST {
+        public Token token;
+        public String signo = null;
+        public NodoAST izq;
+        public NodoAST der;
+        public boolean esError = false;
+        public String resultado;
+        public String tipo = "";
+        public List<NodoAST> argumentos;
+        public NodoAST(Token tok) { this.token = tok; }
+        public NodoAST(Token tok, String signo) { this.token = tok; this.signo = signo; }
+        public NodoAST(Token tok, NodoAST izq, NodoAST der) { this.token = tok; this.izq = izq; this.der = der; }
+        public static NodoAST unario(Token tok, NodoAST expr) { return new NodoAST(tok, null, expr); }
+
+        public boolean esHoja() { return izq == null && der == null; }
+        public boolean esBinario() { return izq != null && der != null; }
+        public boolean esUnario() { return izq == null && der != null; }
+        
+        public static NodoAST errorNode() {
+            NodoAST nodo = new NodoAST(new Token());
+            nodo.esError = true;
+            return nodo;
+        }
+    
+    }
+
+    public static class CodigoIntermedio {
+            public int tempCount = 0;
+            private int labelCount = 0;
+            public List<String> instrucciones = new ArrayList<String>();
+            private int nextTripleIndex = 0;
+            private List<Tripleta> tripletas = new ArrayList<Tripleta>();
+            private class Tripleta {
+                public int indice;
+                public String operador;
+                public String operando1;
+                public String operando2;
+                
+                public Tripleta(String op, String op1, String op2) {
+                    this.indice = nextTripleIndex++;
+                    this.operador = op;
+                    this.operando1 = op1;
+                    this.operando2 = op2;
+                }
+            }
+            public String nuevoTemporal() {
+                tempCount++;
+                return "t" + tempCount;
+            }
+
+            public String nuevaEtiqueta() {
+                labelCount++;
+                return "L" + labelCount;
+            }
+            public String generar(String resultado, String operando1, String operador, String operando2) {
+                Tripleta tripleta = new Tripleta(operador, operando1, operando2);
+                tripletas.add(tripleta);
+                String instr = "(" + tripleta.indice + ") " + operador + ", " + operando1 + ", " + operando2;
+                instrucciones.add(instr);
+                
+                return "(" + tripleta.indice + ")";
+            }
+            public String generar(String resultado, String valor) {
+                Tripleta tripleta = new Tripleta("=", resultado, valor);
+                tripletas.add(tripleta);
+                String instr = "(" + tripleta.indice + ") =, " + resultado + ", " + valor; 
+                instrucciones.add(instr);
+                return resultado;
+            }
+
+            public void generar(String instruccion) {
+            instrucciones.add(instruccion);
+            }
+
+            public void generarSalto(String label) {
+                Tripleta tripleta = new Tripleta("goto", label, "");
+                tripletas.add(tripleta);
+                instrucciones.add("(" + tripleta.indice + ") goto, " + label); 
+            }
+
+            public void generarLabel(String label) {
+                
+                instrucciones.add(label + ":");
+            }
+
+            public String generarUnario(String operador, String operando) {
+                Tripleta tripleta = new Tripleta(operador, operando, "");
+                tripletas.add(tripleta);
+                
+                String instr = "(" + tripleta.indice + ") " + operador + ", " + operando + ", ";
+                instrucciones.add(instr);
+                
+                return "(" + tripleta.indice + ")";
+            }
+
+            public void imprimirCodigo() {
+                for(String instr : instrucciones) {
+                    System.out.println(instr);
+                }
+            }
+            
+            public List<Tripleta> getTripletas() {
+                return new ArrayList<Tripleta>(tripletas);
+            }
+
+            
+            public void generarMalloc(String arreglo, String tamaño) {
+                Tripleta tripleta = new Tripleta("malloc", arreglo, tamaño);
+                tripletas.add(tripleta);
+                instrucciones.add("(" + tripleta.indice + ") malloc, " + arreglo + ", " + tamaño);
+            }
+
+            
+        public String generarReturn(String valor) {
+            if(valor.equals("")){valor = "-"; }
+            Tripleta tripleta = new Tripleta("return", valor, ""); 
+            tripletas.add(tripleta);
+            instrucciones.add("(" + tripleta.indice + ") return, " + valor);
+            
+            return "(" + tripleta.indice + ")";
+        }
+
+            
+        public String generarCall(String nombreFuncion, int numArgs) {
+            Tripleta tripleta = new Tripleta("CALL", nombreFuncion, String.valueOf(numArgs)); 
+            tripletas.add(tripleta);
+            instrucciones.add("(" + tripleta.indice + ") CALL, " + nombreFuncion + ", " + numArgs);
+            
+            return "(" + tripleta.indice + ")";
+        }
+
+        public void generarParam(String operando) {
+            Tripleta tripleta = new Tripleta("param", operando, "");
+            tripletas.add(tripleta);
+            instrucciones.add("(" + tripleta.indice + ") param, " + operando);
+        }
+
+        public void generarParamLoad(String variable, String index) {
+            Tripleta tripleta = new Tripleta("param_load", variable, index);
+            tripletas.add(tripleta);
+            instrucciones.add("(" + tripleta.indice + ") param_load, " + variable + ", " + index);
+        }
+
+        /*public void generarPrint(String operando) {
+            Tripleta tripleta = new Tripleta("PRINT", operando, "-"); 
+            tripletas.add(tripleta);
+            instrucciones.add("(" + tripleta.indice + ") PRINT, " + operando + ", -");
+        }*/
+        public void generarPrint(String operando, boolean conSalto) {
+            String opcode = conSalto ? "PRINTLN" : "PRINT";
+            Tripleta tripleta = new Tripleta(opcode, operando, "-");
+            tripletas.add(tripleta);
+            instrucciones.add("(" + tripleta.indice + ") " + opcode + ", " + operando + ", -");
+        }
+
+        public String generarConcatenacion(String op1, String op2) {
+            Tripleta tripleta = new Tripleta("CONCAT", op1, op2);
+            tripletas.add(tripleta);
+            instrucciones.add("(" + tripleta.indice + ") CONCAT, " + op1 + ", " + op2);
+            return "(" + tripleta.indice + ")";
+        }
+
+        public void generarLeer(String destino) {
+            Tripleta tripleta = new Tripleta("READ", destino, "-"); 
+            tripletas.add(tripleta);
+            instrucciones.add("(" + tripleta.indice + ") READ, " + destino + ", -");
+        }
+        public void generarCheckBounds(String indexRef, String maxInclusiveRef) {
+            Tripleta tripleta = new Tripleta("CHECK_BOUNDS", indexRef, maxInclusiveRef);
+            tripletas.add(tripleta);
+            instrucciones.add("(" + tripleta.indice + ") CHECK_BOUNDS, " + indexRef + ", " + maxInclusiveRef);
+        }
+    }
+
+    public static class Simbolo {
+        public String nombre;
+        public int tipoDato;
+        public int offset;
+        public String ambito;
+        
+        public Simbolo(String nombre, int tipo, String ambito) {
+            this.nombre = nombre;
+            this.tipoDato = tipo;
+            this.ambito = ambito;
+            this.offset = 0;
+        }
+    }
+
+    public static class FuncionSimbolo {
+        String nombre;
+        int tipoRetorno;
+        List<String[]> parametros;
+    
+        public FuncionSimbolo(String nombre, int tipoRetorno, String[][] parametros) {
+            this.nombre = nombre;
+            this.tipoRetorno = tipoRetorno;
+            this.parametros = Arrays.asList(parametros);
+        }
+    }
+
+    public static class ArregloSimbolo {
+        public int tipoDato;
+        public int dimension1; 
+        public int dimension2; 
+
+        public ArregloSimbolo(int tipo, int dim1, int dim2) {
+            this.tipoDato = tipo;
+            this.dimension1 = dim1;
+            this.dimension2 = dim2;
+        }
+    }
+
+   public static int segunda = 0;
+    public static Map<String, ArregloSimbolo> tablaDimensionesArreglos = new HashMap();
+    private static Map<String, Integer> tabla = new HashMap<String, Integer>();
+    public static Map<String, Simbolo> tablaDeclaraciones = new HashMap<String, Simbolo>();
+    public static Map<String, FuncionSimbolo> tablaFunciones = new HashMap<String, FuncionSimbolo>();
+    private static Set<Integer> intComp = new HashSet<Integer>();
+    private static Set<Integer> floatComp = new HashSet<Integer>();
+    private static Set<Integer> strComp = new HashSet<Integer>();
+    private static Set<Integer> charComp = new HashSet<Integer>();
+    private static Set<Integer> boolComp = new HashSet<Integer>();
+    public static final int TIPO_ERROR = -1;
+    public static final int TIPO_NO_DECLARADO = -2;
+    public static final int TOK_DATO_ENTERO = 20;
+    public static final int TOK_DATO_FLOTANTE = 21;
+    public static final int TOK_DATO_CADENA = 22;
+    public static final int TOK_DATO_CARACTER = 23;
+    public static final int TOK_DATO_BOOLEANO = 24;
+    public static final int TOK_DATO_VOID = 2;
+    public static final int TOK_DELIMITADOR = 25;
+    public static final int TOK_TRUE = 41;
+    public static final int TOK_FALSE = 42;
+    public static final int TOK_AND = 43;
+    public static final int TOK_OR = 44;
+    public static final int TOK_NOT = 45;
+    public static final int TOK_IGUALDAD = 46;
+    public static final int TOK_ASIGNACION = 47;
+    public static final int TOK_IMPRIMIR_CON_SALTO = 53;
+    public static final int TOK_SALTO_DE_LINEA = 54;
+    public static final int TOK_ENTERO_LITERAL = 56;
+    public static final int TOK_FLOTANTE_LITERAL = 57;
+    public static final int TOK_IDENTIFICADOR_VAR = 58;
+    public static final int TOK_IDENTIFICADOR_ARREGLO = 59;
+    public static final int TOK_TEXTO_CADENA = 60;
+    public static final int TOK_TEXTO_CARACTER = 61;
+    public static final int TOK_IDENT_CONST = 62;
+    public static final int TOK_IDENT_FUNC = 63;
+
+    public static void setTables() {
+        tabla.clear();
+        tablaDeclaraciones.clear();
+        intComp.clear();
+        floatComp.clear();
+        strComp.clear();
+        charComp.clear();
+        boolComp.clear();
+        intComp.add(TOK_ENTERO_LITERAL);
+        intComp.add(TOK_DATO_ENTERO);
+        floatComp.add(TOK_FLOTANTE_LITERAL);
+        floatComp.add(TOK_DATO_FLOTANTE);
+        charComp.add(TOK_TEXTO_CARACTER);
+        charComp.add(TOK_DATO_CARACTER);
+        strComp.add(TOK_TEXTO_CADENA);
+        strComp.add(TOK_DATO_CADENA);
+        boolComp.add(TOK_TRUE);
+        boolComp.add(TOK_FALSE);
+        boolComp.add(TOK_DATO_BOOLEANO);
+    }
+
+    public static int getTamanoEnBytes(int tipoKind) {
+        switch (tipoKind) {
+            case TOK_DATO_ENTERO:
+                return 4; // dword
+
+            case TOK_DATO_FLOTANTE:
+                return 8; // qword (double)
+
+            case TOK_DATO_CADENA:
+                return 8; // qword (puntero)
+
+            case TOK_DATO_CARACTER:
+                return 1; // byte
+
+            case TOK_DATO_BOOLEANO:
+                return 1; // byte
+
+            default:
+                return 8;
+        }
+    }
+
+    public static String claveCanonica(Token tok) {
+        if (tok == null || tok.image == null) return null;
+        if (tok.kind == TOK_IDENTIFICADOR_VAR || tok.kind == TOK_IDENTIFICADOR_ARREGLO || tok.kind == TOK_IDENT_CONST || tok.kind == TOK_IDENT_FUNC) {
+            String img = tok.image;
+            if (img.length() > 1) return img.substring(1);
+            return img;
+        }
+        return tok.image;
+    }
+
+    public String InsertarSimbolo(Token identificador, int tipo) {
+        String clave = claveCanonica(identificador);
+        if (clave == null) return " ";
+
+        String ambitoActual = "main";
+        if (JCSharp.returnEnFuncion && this.token1 != null) {
+            ambitoActual = this.token1.image;
+        }
+        
+        Simbolo nuevoSimbolo = new Simbolo(identificador.image, tipo, ambitoActual);
+        tablaDeclaraciones.put(identificador.image, nuevoSimbolo);
+        if (tabla.containsKey(clave)) {
+            return formatoError(identificador,
+                    "El identificador '" + identificador.image + "' ya ha sido declarado.",
+                    "Usa otro nombre o elimina la declaración duplicada");
+        } else {
+            tabla.put(clave, tipo);
+            return " ";
+        }
+    }
+
+    public static void asignarOffsets() {
+        Map<String, Integer> offsetPorAmbito = new HashMap<String, Integer>();
+
+        for (Simbolo s : tablaDeclaraciones.values()) {
+            int currentOffset = offsetPorAmbito.getOrDefault(s.ambito, -64);
+            s.offset = currentOffset;
+            int tamano = 8;
+            offsetPorAmbito.put(s.ambito, currentOffset - tamano);
+        }
+    }
+
+    public static String checkAsing(Token izq, Token asig) {
+    if (izq == null || asig == null) {
+        return formatoError(izq != null ? izq : asig,
+            "Asignación inválida debido a un error de análisis previo irrecuperable.",
+            "Revise la sintaxis de la declaración o la expresión.");
+    }
+    int tipoIzq, tipoDer;
+    if (asig.kind == -9999) {
+        return formatoError(asig,
+            "Asignación inválida: expresión con errores de tipos incompatibles",
+            "Revise operandos");
+    }
+    if (izq.kind == TOK_IDENTIFICADOR_VAR || izq.kind == TOK_IDENTIFICADOR_ARREGLO || izq.kind == TOK_IDENT_CONST || izq.kind == TOK_IDENT_FUNC) {
+        if (!tablaDeclaraciones.containsKey(izq.image)) {
+             return formatoError(izq, "El identificador '" + izq.image + "' no ha sido declarado.",
+                    "Declara el identificador antes de usarlo.");
+        }
+        tipoIzq = tablaDeclaraciones.get(izq.image).tipoDato;
+    } else {
+        return formatoError(izq, "Lado izquierdo inválido; se esperaba identificador.",
+                "Asigna a una variable (ej. $x = ...)");
+    }
+    if (asig.image.equals("<Expresion>")) {
+        tipoDer = asig.kind;
+    } else if (asig.kind == TOK_IDENTIFICADOR_VAR || asig.kind == TOK_IDENTIFICADOR_ARREGLO || asig.kind == TOK_IDENT_CONST || asig.kind == TOK_IDENT_FUNC) {
+        if (!tablaDeclaraciones.containsKey(asig.image)) {
+            return formatoError(asig, "El identificador '" + asig.image + "' no ha sido declarado.",
+                    "Declara el identificador antes de usarlo");
+        }
+        tipoDer = tablaDeclaraciones.get(asig.image).tipoDato;
+    } else if (asig.kind == TOK_ENTERO_LITERAL || asig.kind == TOK_FLOTANTE_LITERAL ||
+            asig.kind == TOK_TEXTO_CADENA || asig.kind == TOK_TEXTO_CARACTER ||
+            asig.kind == TOK_TRUE || asig.kind == TOK_FALSE) {
+        tipoDer = asig.kind;
+    } else {
+        return formatoError(asig, "No se ha encontrado una expresión lógica o aritmética",
+                "Verifique que su expresión esté completa");
+    }
+       if(tipoIzq == tipoDer){
+         return" ";
+    }
+    switch (tipoIzq) {
+        case TOK_DATO_ENTERO:
+            if (intComp.contains(tipoDer)) return " ";
+            return formatoError(asig, "No se puede convertir '" + asig.image + "' a Entero.",
+                    "Usa un valor entero o variable int.");
+        case TOK_DATO_FLOTANTE:
+            if (floatComp.contains(tipoDer)) return " ";
+            return formatoError(asig, "No se puede convertir '" + asig.image + "' a Float.",
+                    "Usa un valor flotante o variable float.");
+        case TOK_DATO_CARACTER:
+            if (charComp.contains(tipoDer)) return " ";
+            return formatoError(asig, "No se puede convertir '" + asig.image + "' a Caracter.",
+                    "Usa un literal char o variable char.");
+        case TOK_DATO_CADENA:
+            if (strComp.contains(tipoDer)) return " ";
+            return formatoError(asig, "No se puede convertir '" + asig.image + "' a Cadena.",
+                    "Usa un literal string o variable string.");
+        case TOK_DATO_BOOLEANO:
+            if (boolComp.contains(tipoDer)) return " ";
+            return formatoError(asig, "No se puede convertir '" + asig.image + "' a Booleano.",
+                    "Usa 'true'/'false' o variable bool.");
+        case TOK_DATO_VOID:
+            return formatoError(asig, "Una función de tipo void no puede retornar valores",
+                    "Coloca return; para finalizar la función o quita la sentencia de retorno.");
+        default:
+            return formatoError(izq, "Tipo desconocido para '" + izq.image + "'.",
+                    "Verifica la declaración del identificador.");
+    }
+}
+
+    public static String checkVariable(Token tok) {
+        String clave = claveCanonica(tok);
+        if (clave == null || !tabla.containsKey(clave)) {
+            return formatoError(tok, "El identificador '" + tok.image + "' no ha sido declarado.",
+                    "Declaralo antes de usarlo");
+        }
+        else{
+            if(!tablaDeclaraciones.containsKey(tok.image)){
+                return formatoError(tok, "El identificador '" + tok.image + "' no ha sido declarado.",
+                    "Declaralo antes de usarlo");
+            }
+        }
+        return " ";
+    }
+
+public static Integer evaluarExpresion(NodoAST expr) {
+    if (expr == null) {return TIPO_ERROR;}
+    if (expr.esError) {return TIPO_ERROR;}
+
+    if ("CALL".equals(expr.tipo)) {
+        if (expr.token != null && tablaFunciones.containsKey(expr.token.image)) {
+            return tablaFunciones.get(expr.token.image).tipoRetorno;
+        } else {
+            return TIPO_NO_DECLARADO;
+        }
+    }
+
+    if (expr.token != null && "<Expresion>".equals(expr.token.image)) {
+        if (expr.izq != null) return evaluarExpresion(expr.izq);
+        if (expr.der != null) return evaluarExpresion(expr.der);
+        return TIPO_ERROR;
+    }
+
+    if (expr.token != null && expr.token.kind == JCSharp.TOK_IDENTIFICADOR_ARREGLO) {
+        String nombreArreglo = expr.token.image;
+        if (!tablaDeclaraciones.containsKey(nombreArreglo)) return TIPO_NO_DECLARADO;
+
+        if (expr.izq != null) {
+            int tipoIdx = evaluarExpresion(expr.izq);
+            if (tipoIdx != JCSharp.TOK_DATO_ENTERO) return TIPO_ERROR;
+        }
+
+        if (expr.der != null) {
+            int tipoIdx2 = evaluarExpresion(expr.der);
+            if (tipoIdx2 != JCSharp.TOK_DATO_ENTERO) return TIPO_ERROR;
+        }
+
+        return tablaDeclaraciones.get(nombreArreglo).tipoDato;
+    }
+
+    if (expr.esHoja()) {
+        Token tok = expr.token;
+        if (tok.kind == TOK_IDENTIFICADOR_VAR || tok.kind == TOK_IDENTIFICADOR_ARREGLO || tok.kind == TOK_IDENT_CONST) {
+            if (!tablaDeclaraciones.containsKey(tok.image)) {return TIPO_NO_DECLARADO;}
+            return tablaDeclaraciones.get(tok.image).tipoDato;
+        } else if (tok.kind == TOK_IDENT_FUNC) {
+            FuncionSimbolo f = tablaFunciones.get(tok.image);
+            if(f != null) return f.tipoRetorno;
+            else return TIPO_NO_DECLARADO;
+        }else if (tok.kind == TOK_ENTERO_LITERAL) return TOK_DATO_ENTERO;
+        else if (tok.kind == TOK_FLOTANTE_LITERAL) return TOK_DATO_FLOTANTE;
+        else if (tok.kind == TOK_TRUE || tok.kind == TOK_FALSE) return TOK_DATO_BOOLEANO;
+        else if (tok.kind == TOK_TEXTO_CADENA) return TOK_DATO_CADENA;
+        else if (tok.kind == TOK_TEXTO_CARACTER) return TOK_DATO_CARACTER;
+        else if (tok.kind == TOK_SALTO_DE_LINEA) return TOK_DATO_CADENA;
+        else {return TIPO_ERROR;}
+    }
+    
+    if (expr.esBinario()) {
+        Integer tipoIzq = evaluarExpresion(expr.izq);
+        Integer tipoDer = evaluarExpresion(expr.der);
+        String op = expr.token.image;
+
+        if (tipoIzq == TIPO_NO_DECLARADO || tipoDer == TIPO_NO_DECLARADO) return TIPO_NO_DECLARADO;
+
+        if (op.equals("+") || op.equals("-") || op.equals("*") || op.equals("/") || op.equals("%")) {
+            if (tipoIzq == TOK_DATO_CADENA || tipoDer == TOK_DATO_CADENA) {
+                return TIPO_ERROR;
+            }
+        }
+
+        switch(op) {
+            case "+": case "-": case "*": case "/": case "%":
+                if((tipoIzq == TOK_DATO_ENTERO) && (tipoDer  == TOK_DATO_ENTERO)) return TOK_DATO_ENTERO;
+                if((tipoIzq == TOK_DATO_FLOTANTE) && (tipoDer  == TOK_DATO_FLOTANTE)) return TOK_DATO_FLOTANTE;
+                if((tipoIzq == TOK_DATO_CARACTER) && (tipoDer  == TOK_DATO_CARACTER)) return TOK_DATO_CARACTER;
+                if((tipoIzq == TOK_DATO_BOOLEANO) && (tipoDer  == TOK_DATO_BOOLEANO)) return TOK_DATO_BOOLEANO;
+                return TIPO_ERROR;
+
+            case ">>":
+                if (tipoIzq == TOK_DATO_CADENA || tipoDer == TOK_DATO_CADENA) {
+                    return TOK_DATO_CADENA;
+                }
+                return TIPO_ERROR;
+                
+            case "&&": case "||": case "!":
+                if (tipoIzq == TOK_DATO_BOOLEANO && tipoDer == TOK_DATO_BOOLEANO) return TOK_DATO_BOOLEANO;
+                return TIPO_ERROR;
+            case "==": case "!=":
+                if (tipoIzq == tipoDer) return TOK_DATO_BOOLEANO;
+                
+                if ((tipoIzq == TOK_DATO_ENTERO || tipoIzq == TOK_DATO_FLOTANTE) &&
+                    (tipoDer == TOK_DATO_ENTERO || tipoDer == TOK_DATO_FLOTANTE)) return TOK_DATO_BOOLEANO;
+
+                return TIPO_ERROR; 
+
+            case "<": case ">": case "<=": case ">=":
+                if ((tipoIzq == TOK_DATO_ENTERO || tipoIzq == TOK_DATO_FLOTANTE) &&
+                    (tipoDer == TOK_DATO_ENTERO || tipoDer == TOK_DATO_FLOTANTE)) return TOK_DATO_BOOLEANO;
+                return TIPO_ERROR;
+
+            /*case "==": case "!=":
+                return TOK_DATO_BOOLEANO;
+            case "<": case ">": case "<=": case ">=":
+                if ((tipoIzq == TOK_DATO_ENTERO || tipoIzq == TOK_DATO_FLOTANTE) &&
+                    (tipoDer == TOK_DATO_ENTERO || tipoDer == TOK_DATO_FLOTANTE)) return TOK_DATO_BOOLEANO;
+                return TIPO_ERROR;
+                */
+
+            default:
+                return TIPO_ERROR;
+        }
+    }
+
+    if (expr.esUnario()) {
+        Integer tipoHijo = evaluarExpresion(expr.der);
+        String op = expr.token.image;
+
+        if (tipoHijo == TIPO_NO_DECLARADO) return TIPO_NO_DECLARADO;
+        if (tipoHijo == TIPO_ERROR) return TIPO_ERROR;
+        if (op.equals("!") && tipoHijo == TOK_DATO_BOOLEANO) return TOK_DATO_BOOLEANO;
+        if ((op.equals("+") ||  op.equals("-")) &&
+            (tipoHijo == TOK_DATO_ENTERO || tipoHijo == TOK_DATO_FLOTANTE)) return tipoHijo;
+        return TIPO_ERROR;
+    }
+    return TIPO_ERROR;
+}
+
+
+    public static Token crearTokenDesdeExpr(NodoAST expr, Integer tipoExpr, Token fallback) {
+    if (expr != null && expr.esError) {
+        Token t = new Token();
+        t.kind = -9999;
+        t.image = "expresión con error de sintaxis";
+        if (fallback != null) {
+            t.beginLine = fallback.beginLine;
+            t.beginColumn = fallback.beginColumn;
+        }
+        return t;
+    }
+    Token t = new Token();
+    if (expr != null && expr.token != null && expr.esHoja()) {
+        t.kind = expr.token.kind;
+        t.image = expr.token.image;
+        t.beginLine = expr.token.beginLine;
+        t.beginColumn = expr.token.beginColumn;
+        return t;
+    }
+    if (tipoExpr == null || tipoExpr == TIPO_NO_DECLARADO || tipoExpr == TIPO_ERROR) {
+        t.kind = -9999;
+        t.image = expr != null && expr.token != null ? expr.token.image : "una expresión que no puede ser analizada";
+        if (fallback != null) {
+            t.beginLine = fallback.beginLine;
+            t.beginColumn = fallback.beginColumn;
+        }
+        return t;
+    }
+    switch (tipoExpr) {
+        case TOK_DATO_ENTERO:      t.kind = TOK_ENTERO_LITERAL;
+                                   t.image = "expresión de tipo Entero"; break;
+        case TOK_DATO_FLOTANTE:    t.kind = TOK_FLOTANTE_LITERAL;
+                                   t.image = "expresión de tipo Float"; break;
+        case TOK_DATO_CADENA:      t.kind = TOK_TEXTO_CADENA;
+                                   t.image = "expresión de tipo Cadena"; break;
+        case TOK_DATO_CARACTER:    t.kind = TOK_TEXTO_CARACTER;
+                                   t.image = "expresión de tipo Carácter"; break;
+        case TOK_DATO_BOOLEANO:    t.kind = TOK_TRUE;
+                                   t.image = "expresión de tipo Booleano"; break;
+        default:                   t.kind = -9999;
+                                   t.image = "expresión con error semántico"; break;
+    }
+
+    if (fallback != null) {
+        t.beginLine = fallback.beginLine;
+        t.beginColumn = fallback.beginColumn;
+    }
+
+    return t;
+}
+
+    public static String formatoError(Token tok, String descripcion, String solucion) {
+        String imagenToken;
+        int linea = (tok != null) ? tok.beginLine : 0;
+        int columna = (tok != null) ? tok.beginColumn : 0;
+
+        if (tok == null || tok.image == null) {
+            imagenToken = "una expresión inválida";
+        } else {
+            imagenToken = tok.image;
+        }
+
+        StringBuilder sb = new StringBuilder();
+        sb.append("Error Semántico; Línea ").append(linea)
+        .append("; Columna ").append(columna)
+        .append("; Se encontró ").append(imagenToken).append("; ")
+        .append(descripcion).append("; ")
+        .append("Solución: ").append(solucion);
+        return sb.toString();
+    }
+    
+    public String InsertarSimboloFuncion(Token identificador, int tipo, String[][] parametros) {
+        String nombreFuncion = identificador.image;
+
+        if (tablaFunciones.containsKey(nombreFuncion)) {
+            return formatoError(identificador,
+                    "El identificador '" + identificador.image + "' ya ha sido declarado.",
+                    "Usa otro nombre o elimina la declaración duplicada");
+        }
+
+        FuncionSimbolo funcion = new FuncionSimbolo(nombreFuncion, tipo, parametros);
+        tablaFunciones.put(nombreFuncion, funcion);
+        
+        return " ";
+    }
+
+    public static Integer obtenerTipoArreglo(String nombreArreglo) {
+        if (tablaDeclaraciones.containsKey(nombreArreglo)) {
+            return tablaDeclaraciones.get(nombreArreglo).tipoDato;
+        }
+        return TIPO_NO_DECLARADO; 
+    }
+
+    public static String checarTiposArreglo(Integer tipoEsperado, Token tokenValor) {
+        if (tokenValor.kind == TIPO_NO_DECLARADO || tokenValor.kind == TIPO_ERROR || tokenValor.kind == -9999) {
+             return formatoError(tokenValor,
+                "El valor asignado es una expresión con errores de tipo o no declarada.",
+                "Revise los operandos de la expresión.");
+        }
+        
+        int tipoAsignado;
+        
+        if (tokenValor.kind == TOK_ENTERO_LITERAL) { tipoAsignado = TOK_DATO_ENTERO; }
+        else if (tokenValor.kind == TOK_FLOTANTE_LITERAL) { tipoAsignado = TOK_DATO_FLOTANTE; }
+        else if (tokenValor.kind == TOK_TEXTO_CADENA) { tipoAsignado = TOK_DATO_CADENA; }
+        else if (tokenValor.kind == TOK_TEXTO_CARACTER) { tipoAsignado = TOK_DATO_CARACTER; }
+        else if (tokenValor.kind == TOK_TRUE || tokenValor.kind == TOK_FALSE) { tipoAsignado = TOK_DATO_BOOLEANO; }
+        else if (tablaDeclaraciones.containsKey(tokenValor.image)) {
+            tipoAsignado = tablaDeclaraciones.get(tokenValor.image).tipoDato;
+        } else {
+            tipoAsignado = tokenValor.kind;
+        }
+
+        switch (tipoEsperado) {
+            case TOK_DATO_ENTERO:
+                if (intComp.contains(tipoAsignado)) return " ";
+                break;
+
+            case TOK_DATO_FLOTANTE:
+                if (floatComp.contains(tipoAsignado)) return " ";
+                break;
+
+            case TOK_DATO_CARACTER:
+                if (charComp.contains(tipoAsignado)) return " ";
+                break;
+
+            case TOK_DATO_CADENA:
+                if (strComp.contains(tipoAsignado)) return " ";
+                break;
+
+            case TOK_DATO_BOOLEANO:
+                if (boolComp.contains(tipoAsignado)) return " ";
+                break;
+
+            default:
+                return formatoError(tokenValor, 
+                    "El tipo de dato del arreglo es desconocido.",
+                    "Verifica la declaración del arreglo");
+        }
+        return formatoError(tokenValor, "El valor es incompatible con el tipo de dato del arreglo.",
+            "Asegúrate de que todos los valores sean del mismo tipo que el arreglo (" + tipoEsperado + ")");
+    }
+    
+}
+
+PARSER_END(JCSharp)
+
+
+TOKEN:{
+ <Separador: "," > // 1
+
+| <Vacio: "void" | "VOID"> // 2
+
+| <Suma: "+" > // 3
+
+| <Resta: "-" > // 4
+
+| <Multiplicacion: "*" >  // 5
+
+| <Division: "/" > // 6
+
+| <Division_Modular: "%" > // 7
+
+| <Incremento: "++" > // 8
+
+| <Decremento: "--" > // 9
+
+| <Parentesis_Apertura: "(" > // 10
+
+| <Parentesis_Cierre: ")" > // 11
+
+| <Llave_Apertura: "{" > // 12
+
+| <Llave_Cierre: "}" > // 13
+
+| <Apertura_Arreglo: "[" >  // 14
+
+| <Cierre_Arreglo: "]" > // 15
+
+| <Punto: "." > // 16
+}
+
+ 
+TOKEN:{
+<Inicio: "begin" | "BEGIN"> // 17
+
+| <Mostrar: "print" | "PRINT" > // 18
+
+| <Fin: "end" | "END"> // 19
+
+| <Dato_Entero: "int" | "INT" > // 20
+
+| <Dato_Flotante: "float" | "FLOAT"> // 21
+
+| <Cadena: "string" | "STRING" > // 22
+
+| <Caracter: "char" | "CHAR" > // 23
+
+| <Booleano: "bool" | "BOOL" > // 24
+
+| <Delimitador: ";" > // 25
+
+| <Leer: "cin" | "CIN" > // 26
+
+| <Concatenacion: ">>" > // 27
+
+| <Insercion: "<<" > // 28
+
+| <Si: "if" | "IF" > // 29
+
+| <SiNo: "else" | "ELSE" > // 30
+
+| <Segun: "switch" | "SWITCH" > // 31
+
+| <Caso: "case" | "CASE" > // 32
+
+| <Para: "for" | "FOR" > // 33
+
+| <Mientras: "while" | "WHILE" > // 34
+
+| <Hacer: "do" | "DO" > // 35
+
+| <Retornar: "return" | "RETURN" > // 36
+
+| <Romper: "break" | "BREAK"> // 37
+
+| <Funcion_Inicio: "function" | "FUNCTION"> // 38 quitar
+
+| <Dentro: "in" | "IN"> // 39 quitar
+
+| <Rango: "range" | "RANGE"> // 40 quitar
+
+}
+
+TOKEN: {
+<Verdadero_Bool: "true" | "TRUE" > // 41
+
+| <Falso_Bool: "false" | "FALSE" > // 42
+
+| <AND: "&&" > // 43
+
+| <OR: "||" > // 44
+
+| <NOT: "!" > // 45
+
+| <Igualdad: "==" > // 46
+
+| <Asignacion: "=" > // 47
+
+| <Distinto: "!=" > // 48
+
+| <Mayor_Que: ">" > // 49
+
+| <Menor_Que: "<"> // 50
+
+| <Mayor_Igual_Que: ">=" > // 51
+
+| <Menor_Igual_Que: "<=" > // 52
+
+}
+
+TOKEN:{
+<Imprimir_Con_Salto: "println" | "PRINTLN" > // 53
+
+| <Salto_De_Linea: "endln" | "ENDLN" > // 54
+
+| <Letras: (["a"-"z", "A"-"Z"])+> // 55
+
+| <Entero: (["0"-"9"])+ > // 54
+
+| <Flotante: (["0"-"9"])* <Punto> (["0"-"9"])+  > // 55
+
+| <Identificador_Variable: "$" (["a"-"z", "A"-"Z"])((["a"-"z", "A"-"Z"]) | ["0"-"9"])*> // 56
+
+| <Identificador_Arreglo: "@" (["a"-"z", "A"-"Z"])(["a"-"z", "A"-"Z"] | ["0"-"9"])* > // 57
+
+| <Texto_Cadena: "\"" ( "\\" ["n","t","r","\\","\""] | ["a"-"z", "A"-"Z","á","é","í","ó","ú","Á","É","Í","Ó","Ú","ñ","Ñ","à","À","è","È","ì","Ì","ò","Ò","ù","Ù","?", "0"-"9", "_", "+", "-","*","/",";","(",")", "{", "}", "[", "]", "=", "<", ">", "!","¡", ":", ",", ".", "$", "#", "@", "|", "&", "%", "^", " ","'"] )* "\"" > // 58
+
+| <Texto_Caracter: "'" ( "\\" ["n","t","r","\\","'"] | ["a"-"z", "A"-"Z","á","é","í","ó","ú","Á","É","Í","Ó","Ú","ñ","Ñ","à","À","è","È","ì","Ì","ò","Ò","ù","Ù","0"-"9", "_", "+", "-","*","/",";","(",")", "{", "}", "[", "]", "=", "<", ">", "!","¡", ":", ",", ".", "$", "#", "@", "\"", "|", "&", "%", "^", " ", "?"] )? "'" > // 59
+
+| <Identificador_Constante: "#" (["a"-"z", "A"-"Z"])(["a"-"z", "A"-"Z"] | ["0"-"9"])* > // 60
+
+| <Identificador_Funcion: "_" (["a"-"z", "A"-"Z"])(["a"-"z", "A"-"Z"] | ["0"-"9"])*> // 61
+
+| <Asignacion_Suma: "+=" >
+
+| <Asignacion_Resta: "-=" >
+
+| <Asignacion_Multi: "*=" >
+
+| <Asignacion_Div: "/=" >
+
+| <Asignacion_Mod: "%=" >
+
+}
+
+SKIP : {" "| "\t"| "\n"| "\r"| <Simbolo_Comentario: "?"(~["\n"])*>}
+
+void Begin() : 
+{
+    JCSharp.setTables();
+}
+{
+  try {
+    <Inicio>
+        ( LOOKAHEAD({getToken(1).kind != Fin}) (Sentencias() | LlaveHuerfana()) )*
+    <Fin><EOF>
+  }
+  catch (ParseException e) {
+     totalSintacticos++;
+        if(e.currentToken.next.kind != Inicio && e.currentToken.kind != Fin 
+            && e.currentToken.kind != ERROR_CADENA && e.currentToken.next.kind != ERROR_CADENA
+            && e.currentToken.kind != ERROR_COMILLA_SIMPLE && e.currentToken.next.kind != ERROR_COMILLA_SIMPLE
+            && e.currentToken.kind != ERROR_COMILLA_SIMPLE_DOBLE_CARACTER && e.currentToken.next.kind != ERROR_COMILLA_SIMPLE_DOBLE_CARACTER
+            && e.currentToken.kind != ERROR_COMILLA_SIMPLE_DOBLE_CARACTER_SIN_COMILLA && e.currentToken.next.kind != ERROR_COMILLA_SIMPLE_DOBLE_CARACTER_SIN_COMILLA
+            && e.currentToken.next.kind != EOF
+        ){
+            System.out.println();
+            System.out.println("Se ha encontrado 1 error:\n ");
+            System.out.println("1. Error Sintáctico FATAL; Línea " + token.beginLine +"; Columna " + token.beginColumn +
+            "; No se permite código fuente antes de la estructura de un programa; No es posible continuar con el análisis.\n");
+            System.out.println("Conteo de errores encontrados: 1 sintáctico.\n");
+            System.exit(0);
+
+        }
+        else if(e.currentToken.kind == Inicio && e.currentToken.next.kind == Inicio){
+            System.out.println();
+            System.out.println("Se ha encontrado 1 error: \n");
+            System.out.println("1. Error Sintáctico FATAL; Línea " + token.beginLine +"; Columna " + token.beginColumn +
+            "; No se puede repetir la estructura principal del programa; No es posible continuar con el análisis.\n");
+            System.out.println("Conteo de errores encontrados: 1 sintáctico.\n");
+            System.exit(0);
+        }
+        else if(e.currentToken.kind != Inicio && e.currentToken.next.kind == Inicio){
+            System.out.println();
+            System.out.println("Se ha encontrado 1 error: \n");
+            System.out.println("1. Error Sintáctico FATAL; Línea " + token.beginLine +"; Columna " + token.beginColumn +
+            "; No se puede repetir la estructura principal del programa; No es posible continuar con el análisis.\n");
+            System.out.println("Conteo de errores encontrados: 1 sintáctico.\n");
+            System.exit(0);
+        }
+        else if(e.currentToken.kind==Fin){
+            System.out.println();
+            System.out.println("Se ha encontrado 1 error: \n");
+            System.out.println("1. Error Sintáctico FATAL; Línea " + token.beginLine +"; Columna " + token.beginColumn +
+            "; No se permite código fuente fuera de la estructura de un programa; No es posible continuar con el análisis.\n");
+            System.out.println("Conteo de errores encontrados: 1 sintáctico.\n");
+            System.exit(0);
+        }
+        else{
+            errores.add("Error Sintáctico; Línea " + token.beginLine +"; Columna " + token.beginColumn +
+            "; Se esperaba 'BEGIN' al inicio y 'END' al final de un programa; " +"Solución: Verifique que la estructura inicie con BEGIN y finalice con END.");
+        } 
+    
+  }
+}
+
+void Sentencias():{}{
+    try {
+        (   Start() |
+            LOOKAHEAD((<Vacio> | tipoDato()) <Identificador_Funcion>)
+            declaracionFuncion()
+            |
+            LOOKAHEAD(tipoDato() <Identificador_Variable>)
+            declaracionVariables()
+
+            | LOOKAHEAD(tipoDato() <Identificador_Constante>)
+            declaracionConstantes()
+
+            | LOOKAHEAD(tipoDato() <Identificador_Arreglo>)
+            declaracionArreglos()
+
+            | LOOKAHEAD(tipoDato() <ERROR_IDENTIFICADOR_CON_GUION>)
+            declaracionVariables()
+        | LOOKAHEAD(2)cambiarValorVariable()| LOOKAHEAD(2) llamadaFuncionVoid() | LOOKAHEAD(2)inicializarPosicionArreglo() 
+        | declaracionIf() | escritura() | lectura() | declaracionSwitch()
+        | declaracionFor() | declaracionWhile() | declaracionDoWhile() 
+        | romperSentencia() | incrementarDecrementarVariable()|<Delimitador> | bloqueSentencias() | SentenciasInvalidas() | declaracionElse() | retornarExpresion())
+    }
+    catch(ParseException e){
+
+        Token errorToken = null;
+        if (e.currentToken != null) {
+            errorToken = e.currentToken.next;
+        }
+
+        if (errorToken != null) {
+            totalSintacticos++;
+            errores.add("Error Sintáctico; Línea " + errorToken.beginLine +
+                            "; Columna " + errorToken.beginColumn +
+                            "; Se encontró una sentencia no reconocida; Solución: Verifique que la sintaxis corresponda a alguna sentencia válida.");
+        } else {
+            totalSintacticos++;
+            errores.add("Error Sintáctico; Se encontró una sentencia no reconocida. Solución: Verifique que la sintaxis corresponda a alguna sentencia válida.");
+        }
+        saltando(Fin, Llave_Cierre,Identificador_Variable, Identificador_Arreglo, Dato_Entero, Dato_Flotante, Cadena, Caracter, Booleano, Mostrar, Leer, Si, Segun, Para, Mientras, Hacer, Funcion_Inicio, Retornar, Romper);
+
+    }
+}
+
+void declaracionElse():{}{
+    <SiNo>bloqueSentencias(){
+        if(JCSharp.IfExistente == false){
+            totalSintacticos++;
+            errores.add("Error Sintáctico; Línea " + token.beginLine + "; Columna " + token.beginColumn + "; else inesperado ;Se esperaba un 'if' antes de un 'else'; Solución: Asegúrese de que exista un if previo.");
+            saltando(Llave_Cierre, Delimitador,Identificador_Variable, Identificador_Arreglo, Dato_Entero, Dato_Flotante, Cadena, Caracter, Booleano, Mostrar, Leer, Si, Segun, Para, Mientras, Hacer, Funcion_Inicio, Retornar, Romper, Fin);
+        }
+    }    
+}
+
+void LlaveHuerfana() : {}
+{
+    <Llave_Cierre>{
+        if(JCSharp.errorLLave == false){
+        totalSintacticos++;
+        errores.add("Error Sintáctico; Línea " + token.beginLine +
+            "; Columna " + token.beginColumn +
+            "; Llave de Cierre inesperada; Solución: Elimine la llave.");
+        saltando(Llave_Cierre, Delimitador,Identificador_Variable, Identificador_Arreglo, Dato_Entero, Dato_Flotante, Cadena, Caracter, Booleano, Mostrar, Leer, Si, Segun, Para, Mientras, Hacer, Funcion_Inicio, Retornar, Romper, Fin);
+        }
+    }
+}
+
+void SentenciasInvalidas() : {boolean yaReportado = false;Token t;} {
+    ( <Asignacion> | <Asignacion_Suma> | <Asignacion_Resta> | <Asignacion_Multi> | <Asignacion_Div> | <Asignacion_Mod> | <Separador> | <Suma> | <Resta> | <Multiplicacion> | <Division> | <Division_Modular> | <Incremento> | <Decremento> 
+    | <Parentesis_Apertura> | <Parentesis_Cierre> | <Apertura_Arreglo> | <Cierre_Arreglo> | <Punto> | <Caso> | t=<Identificador_Constante>{checkVariable1(t);if(noExiste == false){totalSemanticos++;errores.add("Error Semántico; Línea " + token.beginLine +
+    "; Columna " + token.beginColumn +"; Cambio de valor inesperado; Solución: El valor de una constante debe ser único.");return;}} | <Identificador_Arreglo>
+    | <Concatenacion> | <Insercion> | <Dentro> | <Rango> | <Verdadero_Bool> | <Falso_Bool> | <AND> | <OR> | <NOT> | <Igualdad> | <Distinto> 
+    | <Mayor_Que> | <Menor_Que> | <Mayor_Igual_Que> | <Menor_Igual_Que> | <Entero> | <Flotante> | <Texto_Cadena> | <Texto_Caracter>)
+    {
+        if (!yaReportado) {
+            totalSintacticos++;
+            errores.add("Error Sintáctico; Línea " + token.beginLine +
+            "; Columna " + token.beginColumn +
+            "; Se encontró una sentencia no reconocida; Solución: Verifique que la sintaxis corresponda a alguna sentencia válida.");
+            yaReportado = true;
+        }
+        saltando(Fin, Llave_Cierre, Delimitador,Identificador_Variable, Identificador_Arreglo, Dato_Entero, Dato_Flotante, Cadena, Caracter, Booleano, Mostrar, Leer, Si, Segun, Para, Mientras, Hacer, Funcion_Inicio, Retornar, Romper);
+    }
+}
+
+void romperSentencia():{}{
+    try{
+        <Romper>{
+            if(this.breakEnCiclo == false){
+                errores.add("Error Semántico; Línea "+token.beginLine+"; Columna "+token.beginColumn+"; Se encontró una sentencia break fuera de un ciclo.; Solución: Coloque la sentencia break dentro de sentencias cíclicas.");
+                totalSemanticos++;
+                return;
+            }
+             if (!pilaEtiquetasSalida.empty()) {
+                String etiquetaSalida = pilaEtiquetasSalida.peek();
+                JCSharp.codigo.generarSalto(etiquetaSalida);
+            }
+        }<Delimitador>
+    }catch(ParseException e){
+        Token errorToken = e.currentToken.next;
+    totalSintacticos++;
+    errores.add("Error Sintáctico; Línea " + errorToken.beginLine +
+                     "; Columna " + errorToken.beginColumn +
+                     "; Se encontró '" + errorToken.image + "' ;Se esperaba una sentencia break; Solución: Coloque ; para finalizar la sentencia.");
+        
+    }     
+}
+
+
+NodoAST retornarExpresion():{
+    NodoAST exprAST=null;
+    NodoAST nodoReturn=null;
+    Token t;
+    String refExpr="";
+}
+{
+    try{    
+    (t=<Retornar>){this.hayRetorno=1;}
+    (
+      LOOKAHEAD(expresion() <Concatenacion>)
+      exprAST = expresionParaString()
+      |
+      exprAST = expresion()
+        {
+            if(this.returnEnFuncion==false || this.token1 == null){this.hayRetorno=0;errores.add("Error Semántico; Línea "+t.beginLine+"; Columna "+t.beginColumn+"; Se encontró un retorno de expresión fuera de una función; Solución: Coloque retorno de expresiones exclusivamente dentro de una función.");totalSemanticos++;return NodoAST.errorNode();}
+            Integer tipoExpr=JCSharp.evaluarExpresion(exprAST);
+            Token tokenExpr=JCSharp.crearTokenDesdeExpr(exprAST,tipoExpr,this.token1);
+            if(tipoExpr==JCSharp.TIPO_ERROR){totalSemanticos++;return NodoAST.errorNode();}
+            else{checarAsignaciones1(token1,tokenExpr);}
+        }
+    )?<Delimitador>{
+        if(exprAST!=null){
+            this.hayRetorno=2;
+            refExpr=generarCodigoDesdeAST(exprAST);
+        }
+        
+        nodoReturn=new NodoAST(t);
+        nodoReturn.tipo="RETURN";
+        nodoReturn.der=exprAST;
+        JCSharp.codigo.generarReturn(refExpr); 
+        if (!pilaEtiquetasRetorno.empty()) {
+            String etiquetaFinal = pilaEtiquetasRetorno.peek();
+            JCSharp.codigo.generarSalto(etiquetaFinal);
+        }
+        
+        if(hayRetorno==1&&idtokenFuncion!=2){totalSemanticos++;errores.add("Error Semántico; Línea "+token.beginLine+"; Columna "+token.beginColumn+"; Se esperaba una expresión en el retorno; Solución: Coloque un valor de retorno en la función acorde al tipo de dato.");}
+        return nodoReturn;
+    }
+    }
+    catch(ParseException e){
+        Token errorToken = e.currentToken.next;
+        totalSintacticos++;
+        errores.add("Error Sintáctico; Línea "+errorToken.beginLine+"; Columna "+errorToken.beginColumn+"; Se encontró '"+errorToken.image+"' ; Se esperaba una sentencia de retorno; Solución: Coloque ; para finalizar la sentencia.");
+        return NodoAST.errorNode();
+    }
+}
+
+void tipoDato():{}{ <Dato_Entero> |  (<Dato_Flotante>) | <Cadena> |  <Caracter> | <Booleano> }
+
+Token opAsignacion(): { Token t; }
+{
+    (
+        t = <Asignacion>
+        | t = <Asignacion_Suma>
+        | t = <Asignacion_Resta>
+        | t = <Asignacion_Multi>
+        | t = <Asignacion_Div>
+        | t = <Asignacion_Mod>
+    )
+    { return t; }
+}
+
+NodoAST expresionAsignacion():{
+    Token token1;
+    NodoAST exprAST;
+    String refExpr = "";
+    Token tokAsig = null;
+}
+{
+    (token1 = <Identificador_Variable> {
+        if (JCSharp.pilaVariablesFor.contains(token1.image)) {
+            totalSemanticos++;
+            errores.add(formatoError(token1,
+                "Asignación ilegal a la variable de control del 'for' (" + token1.image + ")",
+                "No modifique la variable de control dentro del cuerpo del ciclo 'for'."));
+        }
+        checkVariable1(token1);
+    })
+    tokAsig = opAsignacion()
+    (
+        LOOKAHEAD(expresion() <Concatenacion>)
+        exprAST = expresionParaString()
+        |
+        exprAST = expresion()
+    )
+    {
+        Integer tipoExpr = JCSharp.evaluarExpresion(exprAST);
+        Token tokenExpr = JCSharp.crearTokenDesdeExpr(exprAST, tipoExpr, token1);
+
+        if (tipoExpr == JCSharp.TIPO_ERROR) {
+            errores.add(JCSharp.formatoError(tokenExpr,
+                "Operación inválida entre tipos",
+                "Revise operandos y tipos de datos"));
+            totalSemanticos++;
+        } else {
+            checarAsignaciones1(token1, tokenExpr);
+        }
+        if (exprAST != null && "CALL".equals(exprAST.tipo)) {
+            if (exprAST.argumentos != null) {
+                for (NodoAST arg : exprAST.argumentos) {
+                    String refArg = generarCodigoDesdeAST(arg);
+                    JCSharp.codigo.generarParam(refArg);
+                }
+            }
+            refExpr = JCSharp.codigo.generarCall(exprAST.token.image, exprAST.argumentos != null ? exprAST.argumentos.size() : 0);
+        } else {
+            refExpr = generarCodigoDesdeAST(exprAST);
+        }
+    }
+    { return new NodoAST(tokAsig, new NodoAST(token1), exprAST); }
+}
+
+NodoAST expresionIncrementoDecremento() : 
+{
+    Token tokVar;
+    Token tokOp=null;
+    NodoAST nodo = null;
+}
+{
+    tokVar = <Identificador_Variable>
+    {
+        String mensaje = JCSharp.checkVariable(tokVar);
+        if (!mensaje.trim().isEmpty()) {
+                    totalSemanticos++;
+                    errores.add(mensaje);
+        }
+        else {
+            if (JCSharp.tablaDeclaraciones.get(tokVar.image).tipoDato != JCSharp.TOK_DATO_ENTERO && 
+                JCSharp.tablaDeclaraciones.get(tokVar.image).tipoDato != JCSharp.TOK_DATO_FLOTANTE) {
+                totalSemanticos++;
+                errores.add(JCSharp.formatoError(tokVar,
+                            "El identificador '" + tokVar.image + "' no es de tipo entero o flotante.",
+                            "Usa solo variables de tipo entero o flotante para incremento/decremento"));
+            }
+        }
+    }
+    (
+        (tokOp = <Incremento> | tokOp = <Decremento>)
+    )
+    {
+        nodo = NodoAST.unario(tokOp, new NodoAST(tokVar));
+}
+    { return nodo; }
+}
+
+void cambiarValorVariable():{
+    int idtoken;
+ Token token1;
+	Token token2;
+    NodoAST exprAST = null;
+    String refExpr = "";
+ }
+{
+    try{
+        exprAST = expresionAsignacion()
+        <Delimitador>
+        {
+            if (exprAST != null && !exprAST.esError) {
+                generarCodigoDesdeAST(exprAST);
+            }
+        }
+    }
+    catch(ParseException e){
+        Token errorToken = e.currentToken.next;
+        if (errorToken.kind == JCSharp.ERROR_IDENTIFICADOR_CON_GUION) {
+            totalLexicos++;
+            errores.add("Error Léxico; Línea " + errorToken.beginLine +
+                "; Columna " + errorToken.beginColumn +
+                "; Se encontró: " + errorToken.image + "; Solución: Los identificadores no deben contener guiones bajos ('_').");
+        } else {
+            if(e.currentToken.next.kind != Delimitador){
+                totalSintacticos++;
+                errores.add("Error Sintáctico; Línea " + errorToken.beginLine + "; Columna " + errorToken.beginColumn +
+                    "; Se encontró '" + errorToken.image + "'; Se esperaba un cambio de valor de una variable; Solución: Coloque ; para finalizar la sentencia.");
+            }
+        }
+        saltando(Delimitador);
+    }
+}
+
+
+void declaracionVariables():
+{
+    int idtoken;
+	Token token1;
+	Token token2;
+    NodoAST exprAST;
+    String temp; 
+}
+{
+    try{
+        tipoDato() {idtoken = token.kind;}
+        (
+            LOOKAHEAD(2)
+            token1 = <Identificador_Variable>
+            {
+                insertarSimbolos1(token1, idtoken);
+            }
+            <Asignacion>
+            (
+                LOOKAHEAD(expresion() <Concatenacion>)
+                exprAST = expresionParaString()
+                |
+                exprAST = expresion()
+            )
+            {
+                Integer tipoExpr = JCSharp.evaluarExpresion(exprAST);
+                Token tokenExpr = JCSharp.crearTokenDesdeExpr(exprAST, tipoExpr, token1);
+
+                if (tipoExpr == JCSharp.TIPO_ERROR || tipoExpr == JCSharp.TIPO_NO_DECLARADO) {
+                    errores.add(JCSharp.formatoError(tokenExpr,
+                        tipoExpr == JCSharp.TIPO_NO_DECLARADO
+                            ? "Expresión inválida"
+                            : "Operación inválida entre tipos",
+                        "Revise operandos y tipos de datos"));
+                    totalSemanticos++;
+                } else {
+                    checarAsignaciones1(token1, tokenExpr);
+                }
+                String refExpr = "";
+                String variableId = token1.image;
+                if ("CALL".equals(exprAST.tipo)) {
+                    for (NodoAST arg : exprAST.argumentos) {
+                        String refArg = generarCodigoDesdeAST(arg);
+                        JCSharp.codigo.generarParam(refArg);
+                    }
+                    refExpr = JCSharp.codigo.generarCall(exprAST.token.image, exprAST.argumentos.size());
+                } else {
+                    refExpr = generarCodigoDesdeAST(exprAST);
+                }
+                JCSharp.codigo.generar(variableId, refExpr);
+            }
+            <Delimitador>
+
+            |
+            
+            token1 = <ERROR_IDENTIFICADOR_CON_GUION>
+            {
+                totalLexicos++;
+                errores.add("Error Léxico; Línea " + token1.beginLine +
+                    "; Columna " + token1.beginColumn +
+                    "; Se encontró: " + token1.image + "; Solución: Los identificadores de variables ($), arreglos (@) y constantes (#) no deben contener guiones bajos ('_').");
+                saltando(Delimitador);
+            }
+        )
+    }
+    catch(ParseException e){
+        Token errorToken = e.currentToken.next;
+        if(e.currentToken.kind == Identificador_Variable && e.currentToken.next.kind != Asignacion){
+            totalSintacticos++;
+            errores.add("Error Sintáctico;Línea " + errorToken.beginLine + "; Columna " + errorToken.beginColumn + 
+            ";Se encontró '"+errorToken.image+"'; Se esperaba declaración de variable; Solución: Coloque = para asignar un valor/expresión."); 
+        }
+        else if(e.currentToken.next.kind != Delimitador){
+            totalSintacticos++;
+            errores.add("Error Sintáctico;Línea " + errorToken.beginLine + "; Columna " + errorToken.beginColumn + 
+            ";Se encontró '"+errorToken.image+"'; Se esperaba declaración de variable; Solución: Coloque ; para finalizar la sentencia."); 
+        }
+        saltando(Delimitador);
+    }
+}
+
+NodoAST expresionParaString():
+{
+    NodoAST nodoIzq, nodoDer;
+    Token tokOp;
+}
+{
+    nodoIzq = expresion()
+    
+    (
+        tokOp = <Concatenacion>
+        nodoDer = expresion()
+        { 
+            nodoIzq = new NodoAST(tokOp, nodoIzq, nodoDer); 
+        }
+    )*
+    { return nodoIzq; }
+}
+
+NodoAST expresion():
+{
+    NodoAST nodo = null;
+}
+{
+    try {
+        (
+            LOOKAHEAD(3) nodo = expresionLogica()
+            |
+            LOOKAHEAD(3) nodo = expresionAritmetica()
+        )
+        { return nodo; }
+    } catch(ParseException e) {
+        Token errorToken = e.currentToken.next;
+        totalSintacticos++;
+        errores.add("Error Sintáctico; Línea " + errorToken.beginLine +
+                        "; Columna " + errorToken.beginColumn +
+                        "; Se encontró '" + errorToken.image + "'; Se esperaba una expresión; Solución: Coloque una expresión lógica o aritmética.");
+        getNextToken();
+        return NodoAST.errorNode();
+    }
+}
+
+NodoAST expresionAritmetica():
+{
+    NodoAST nodoIzq;
+    NodoAST nodoDer; 
+    Token tokOp;
+}
+{
+    nodoIzq = Termino()
+    ((tokOp = <Suma> | tokOp = <Resta>) nodoDer = Termino() { nodoIzq = new NodoAST(tokOp, nodoIzq, nodoDer); })*
+    { return nodoIzq; }
+}
+
+NodoAST Termino():
+{
+    NodoAST nodoIzq;
+    NodoAST nodoDer; 
+    Token tokOp;
+}
+{
+    nodoIzq = Factor()
+    ((tokOp = <Multiplicacion> | tokOp = <Division> | tokOp = <Division_Modular>) nodoDer = Factor() { nodoIzq = new NodoAST(tokOp, nodoIzq, nodoDer); } )*
+    { return nodoIzq; }
+}
+
+
+NodoAST Factor():
+{
+    NodoAST nodo = null;
+    Token tok;
+    Token tokNot = null;
+    Token signo = null;
+}
+{
+    try {
+        (
+            tokNot = <NOT>
+            | signo = <Suma>
+            | signo = <Resta>
+        )?
+
+        (
+            nodo = tipoValor()
+            | LOOKAHEAD(2) tok = <Identificador_Variable> { checkVariable1(tok); nodo = new NodoAST(tok); }
+            | LOOKAHEAD(2) tok = <Identificador_Constante> { checkVariable1(tok); nodo = new NodoAST(tok); }
+            | LOOKAHEAD(2) nodo = accesoArreglo()
+            | LOOKAHEAD(2) nodo = llamadaFuncionValor(){if(nodo == null){return NodoAST.errorNode();}}
+            | LOOKAHEAD(2) tok = <Identificador_Funcion>{
+                totalSintacticos++;
+                errores.add("Error Sintáctico; Línea " + token.beginLine +
+                         "; Columna " + token.beginColumn +
+                         "; Se esperaba el valor devuelto de una función; Solución: Coloque paréntesis de apertura y cierre después del identificador de la función.");
+                return NodoAST.errorNode();
+            }
+            | LOOKAHEAD(2) tok = <Identificador_Arreglo> {
+                checkVariable1(tok);
+                totalSemanticos++;
+                nodo = new NodoAST(tok);
+                errores.add("Error Semántico; Línea " + token.beginLine +
+                        "; Columna " + token.beginColumn +
+                        "; Se esperaba el valor de la posición de un arreglo; Solución: Coloque el índice numérico entero del arreglo entre corchetes.");
+                return NodoAST.errorNode();
+            }
+            | <Parentesis_Apertura>
+                nodo = expresion()
+                <Parentesis_Cierre>
+                {
+                    if (nodo == null) {
+                        Token t = new Token();
+                        t.kind = -9999;
+                        t.image = "una expresión que no puede ser analizada";
+                        nodo = new NodoAST(t);
+                    }
+                }
+        )
+        {
+            if (tokNot != null) {
+                return new NodoAST(tokNot, null, nodo);
+            }
+            if (signo != null) {
+                return new NodoAST(signo, null, nodo);
+            }
+            return nodo;
+        }
+
+    } catch(ParseException e) {
+        Token errorProducingToken = e.currentToken.next;
+
+        if (errorProducingToken.kind == JCSharp.ERROR_IDENTIFICADOR_CON_GUION) {
+            totalLexicos++;
+            errores.add("Error Léxico; Línea " + errorProducingToken.beginLine +
+                "; Columna " + errorProducingToken.beginColumn +
+                "; Se encontró: " + errorProducingToken.image + "; Solución: Los identificadores de variables ($), arreglos (@) y constantes (#) no deben contener guiones bajos ('_').");
+        } else {
+            totalSintacticos++;
+            errores.add("Error Sintáctico; Línea " + errorProducingToken.beginLine +
+                        "; Columna " + errorProducingToken.beginColumn +
+                        "; Se esperaba una expresión; Solución: Revise operadores y operandos.");
+        }
+        getNextToken();
+        return NodoAST.errorNode();
+    }
+}
+
+NodoAST tipoValor():
+{
+    Token tok = null;
+}
+{
+    (
+        tok = <Entero>
+        | tok = <Flotante>
+        | tok = <Texto_Caracter>
+        | tok = <Texto_Cadena>
+        | tok = <Verdadero_Bool>
+        | tok = <Falso_Bool>
+        | tok = <Salto_De_Linea>
+    )
+    {
+        return new NodoAST(tok);
+    }
+}
+
+NodoAST expresionLogica():
+{
+    NodoAST nodoIzq;
+    NodoAST nodoDer;
+    Token tokOp;
+}
+{
+    nodoIzq = expresionRelacional()
+    ((tokOp = <AND> | tokOp = <OR>) nodoDer = expresionRelacional() { nodoIzq = new NodoAST(tokOp, nodoIzq, nodoDer); })*
+    { return nodoIzq; }
+}
+
+NodoAST expresionRelacional():
+{
+    NodoAST nodoIzq;
+    NodoAST nodoDer;
+    Token tokOp;
+}
+{
+    nodoIzq = expresionAritmetica()
+    ((tokOp = <Igualdad> | tokOp = <Distinto> | tokOp = <Menor_Que> | tokOp = <Mayor_Que> 
+      | tokOp = <Menor_Igual_Que> | tokOp = <Mayor_Igual_Que> | tokOp = <Asignacion>)
+      nodoDer = expresionAritmetica() { nodoIzq = new NodoAST(tokOp, nodoIzq, nodoDer); }
+    )?
+    { return nodoIzq; }
+}
+
+NodoAST llamadaFuncionValor() :
+{
+    Token t;
+    List<NodoAST> args;
+    NodoAST nodo = null;
+    int tipoRetorno;
+}
+{
+    try {
+        (t = <Identificador_Funcion> { checkVariable1(t); })
+        args = argumentosLlamada()
+        {
+            FuncionSimbolo funcion = JCSharp.tablaFunciones.get(t.image);
+
+            if (funcion != null) {
+                tipoRetorno = funcion.tipoRetorno;
+                if (tipoRetorno == JCSharp.TOK_DATO_VOID) {
+                    totalSemanticos++;
+                    errores.add("Error Semántico; Línea " + t.beginLine +
+                                     "; Columna " + t.beginColumn +
+                                     "; La función '" + t.image + "' es void y no debe usarse como expresión; Solución: Coloque una función que retorne una expresión o elimine la función colocada.");
+                }
+                if (args.size() != funcion.parametros.size()) {
+                    totalSemanticos++;
+                    errores.add("Error Semántico; Línea " + t.beginLine +
+                                     "; Columna " + t.beginColumn +
+                                     "; Se esperaban " + funcion.parametros.size() +
+                                     " argumentos pero se recibieron " + args.size() + "; Solución: Coloque la cantidad de argumentos solicitados.");
+                } else {
+                    for (int i = 0; i < args.size(); i++) {
+                        int tipoArg = JCSharp.evaluarExpresion(args.get(i));
+                        int tipoParamEsperado = Integer.parseInt(funcion.parametros.get(i)[0]);
+                        if (!tipoCompatible(tipoArg, tipoParamEsperado)) {
+                            totalSemanticos++;
+                            errores.add("Error Semántico; Línea " + t.beginLine +
+                                             "; Columna " + t.beginColumn +
+                                             "; El argumento " + (i+1) +
+                                             " no coincide con el tipo esperado (" +
+                                             tipoDato(tipoParamEsperado) + "); Solución: Ajuste los valores según el tipo de dato asociado.");
+                        }
+                    }
+                }
+                
+                Token tNodo = new Token();
+                tNodo.kind = JCSharp.TOK_IDENT_FUNC;
+                tNodo.image = t.image;
+                tNodo.beginLine = t.beginLine;
+                tNodo.beginColumn = t.beginColumn;
+
+                nodo = new NodoAST(tNodo);
+                
+                nodo.tipo = "CALL";
+                nodo.argumentos = args;
+            }
+            { return nodo; }
+        }
+
+    } catch(ParseException e) {
+        totalSintacticos++;
+        errores.add("Error Sintáctico; Línea " + token.beginLine +
+                         "; Columna " + token.beginColumn +
+                         "; Se esperaba una llamada a función; Solución: Verifique que la función que esté invocando retorne un tipo de dato.");
+        return NodoAST.errorNode();
+    }
+}
+
+
+void llamadaFuncionVoid() : {
+    Token t;
+    List<NodoAST> args;
+}
+{
+    try {
+        (t=<Identificador_Funcion>{checkVariable1(t);})
+        args = argumentosLlamada()
+        {
+            FuncionSimbolo funcion = JCSharp.tablaFunciones.get(t.image);
+            if (funcion != null) {
+                
+                boolean hayErrorSemantico = false;
+                
+                if (funcion.tipoRetorno != JCSharp.TOK_DATO_VOID) {
+                    totalSemanticos++;
+                    errores.add("Error Semántico; Línea " + token.beginLine +
+                                "; Columna " + token.beginColumn +
+                                "; La función '" + t.image + "' retorna un valor y no puede ser usada como void; Solución: Coloque una función que no retorne una expresión o elimine la función colocada.");
+                    hayErrorSemantico = true;
+                }
+
+                if (args.size() != funcion.parametros.size()) {
+                    totalSemanticos++;
+                    errores.add("Error Semántico; Línea " + token.beginLine +
+                                "; Columna " + token.beginColumn +
+                                "; Se esperaban " + funcion.parametros.size() +
+                                " argumentos pero se recibieron " + args.size() + ";Solución: Coloque la cantidad de argumentos solicitados.");
+                    hayErrorSemantico = true;
+                    
+                } else {
+                    for (int i = 0; i < args.size(); i++) {
+                        int tipoArg = JCSharp.evaluarExpresion(args.get(i));
+                        int tipoParamEsperado = Integer.parseInt(funcion.parametros.get(i)[0]);
+                        if (!tipoCompatible(tipoArg, tipoParamEsperado)) {
+                            totalSemanticos++;
+                            errores.add("Error Semántico; Línea " + token.beginLine +
+                                        "; Columna " + token.beginColumn +
+                                        "; El argumento " + (i+1) +
+                                        " no coincide con el tipo esperado (" +
+                                        tipoDato(tipoParamEsperado) + ");Solución: Ajuste los valores según el tipo de dato asociado.");
+                            hayErrorSemantico = true;
+                        }
+                    }
+                    if (!hayErrorSemantico) {
+                        for (NodoAST arg : args) {
+                            String refArg = generarCodigoDesdeAST(arg);
+                            JCSharp.codigo.generarParam(refArg);
+                        }
+                        JCSharp.codigo.generarCall(t.image, args.size()); 
+                    }
+                }
+            }
+        }
+        <Delimitador>
+    } catch(ParseException e) {
+        if(e.currentToken.next.kind != Delimitador){
+            totalSintacticos++;
+            errores.add("Error Sintáctico;Línea " + token.beginLine + "; Columna " + token.beginColumn + 
+            ";Se encontró '"+e.currentToken.image+"'; Se esperaba una llamada a función; Solución: Coloque ; para finalizar la sentencia."); 
+        }
+    }
+}
+
+void declaracionFuncion():
+{
+    String[][] parametros = null;
+    this.returnEnFuncion = true;
+    NodoAST nodoReturn = null;
+    int contadorParam = 0;
+    this.token1 = null;
+    String labelFinFuncion = null;
+}
+{
+    try {
+        (<Vacio> | tipoDato()) { idtokenFuncion = token.kind; }
+        (token1 = <Identificador_Funcion>
+        {
+            insertarSimbolos1(token1, idtokenFuncion);
+            labelFinFuncion = JCSharp.codigo.nuevaEtiqueta();
+            pilaEtiquetasRetorno.push(labelFinFuncion);
+            JCSharp.codigo.generar("FUNC" + token1.image + ":");
+        })
+        parametros = parametros()
+        {
+            insertarSimbolosFuncion(token1, idtokenFuncion, parametros);
+            for (String[] param : parametros) {
+                String nombreVariable = param[1];
+                contadorParam++;
+                JCSharp.codigo.generarParamLoad(nombreVariable, String.valueOf(contadorParam)); 
+            }
+        }
+        bloqueSentencias()
+        {
+            
+            if (idtokenFuncion != JCSharp.TOK_DATO_VOID && hayRetorno == 0) {
+                totalSintacticos++;
+                errores.add("Error Sintáctico; Línea " + token.beginLine +
+                            "; Columna " + token.beginColumn +
+                            "; Se esperaba al menos una sentencia de retorno de valores; Solución: Coloque una sentencia return en la función.");
+            }
+            JCSharp.codigo.generarLabel(labelFinFuncion);
+            pilaEtiquetasRetorno.pop();
+            this.returnEnFuncion = false;
+            JCSharp.codigo.generar("END_FUNC" + token1.image + ":");
+        }
+    }
+    catch (ParseException e) {
+        if (e.currentToken.next.kind != Identificador_Funcion) {
+            totalSintacticos++;
+            errores.add("Error Sintáctico; Línea " + token.beginLine +
+                        "; Columna " + token.beginColumn +
+                        "; Se encontró " + e.currentToken +
+                        " ;Se esperaba una declaración de función; Solución: Coloque un identificador válido para la función.");
+        }
+
+        saltando(Delimitador,Llave_Apertura);
+    }
+}
+
+List<NodoAST> argumentosLlamada() :
+{
+    List<NodoAST> args = new ArrayList<NodoAST>();
+    NodoAST expr;
+}
+{
+   try{
+    <Parentesis_Apertura>
+    (
+        expr = expresion() { args.add(expr); }
+        ( <Separador> expr = expresion() { args.add(expr); } )*
+    )?
+    <Parentesis_Cierre>
+    
+    }
+    catch(ParseException e){
+        if(e.currentToken.next.kind != Parentesis_Cierre){
+            totalSintacticos++;
+            errores.add("Error Sintáctico; Línea " + token.beginLine + "; Columna " + token.beginColumn + "; Se encontró "+e.currentToken+" ;Se esperaba paréntesis de apertura y cierre. Solución: Coloque ) ");
+        }
+        
+    }
+    { return args; }
+}
+void valoresArreglos() :
+{
+    NodoAST nodo;
+    Token tokAsig;
+    Integer tipoExp = null;
+    String temp;
+    Integer tipoArreglo = JCSharp.obtenerTipoArreglo(JCSharp.nombreArregloActual);
+}
+{
+    (
+        LOOKAHEAD(expresion() <Concatenacion>)
+        nodo = expresionParaString()
+        |
+        nodo = expresion()
+    )
+    {
+        tipoExp = JCSharp.evaluarExpresion(nodo);
+        tokAsig = JCSharp.crearTokenDesdeExpr(nodo, tipoExp, token);
+        JCSharp.checarTiposArreglo(tipoArreglo, tokAsig);
+        temp = generarCodigoDesdeAST(nodo);
+        JCSharp.valoresArregloActual.add(temp);
+    }
+
+    ( <Separador> 
+        (
+            LOOKAHEAD(expresion() <Concatenacion>)
+            nodo = expresionParaString()
+            |
+            nodo = expresion()
+        )
+        {
+            tipoExp = JCSharp.evaluarExpresion(nodo);
+            tokAsig = JCSharp.crearTokenDesdeExpr(nodo, tipoExp, token);
+            JCSharp.checarTiposArreglo(tipoArreglo, tokAsig);
+            temp = generarCodigoDesdeAST(nodo);
+            JCSharp.valoresArregloActual.add(temp);
+        }
+    )*
+    /*nodo = expresion() {
+        tipoExp = JCSharp.evaluarExpresion(nodo);
+        tokAsig = JCSharp.crearTokenDesdeExpr(nodo, tipoExp, token);
+        JCSharp.checarTiposArreglo(tipoArreglo, tokAsig);
+        temp = generarCodigoDesdeAST(nodo);
+        JCSharp.valoresArregloActual.add(temp);
+    }
+    ( <Separador> 
+    nodo = expresion() {
+        tipoExp = JCSharp.evaluarExpresion(nodo);
+        tokAsig = JCSharp.crearTokenDesdeExpr(nodo, tipoExp, token);
+        JCSharp.checarTiposArreglo(tipoArreglo, tokAsig);
+        temp = generarCodigoDesdeAST(nodo);
+        JCSharp.valoresArregloActual.add(temp);
+    })*
+    */
+    
+}
+
+void declaracionArreglos():
+{
+    int idtoken;
+    Token token1;
+    Token token2;
+    ArrayList<ArrayList<String>> valoresBidim = new ArrayList<ArrayList<String>>();
+    ArrayList<String> valoresUnidim = new ArrayList<String>();
+    boolean esBidimensional = false;
+    int filas = 0;
+    int columnas = 0;
+    ArrayList<String> fila;
+    int columnasOficiales = -1;
+}
+{
+    try{
+        tipoDato() {idtoken = token.kind;}
+        (token1 = <Identificador_Arreglo> {
+            insertarSimbolos1(token1, idtoken);
+            JCSharp.nombreArregloActual = token1.image;
+            JCSharp.valoresArregloActual.clear();
+        })
+        <Asignacion>
+        (
+        LOOKAHEAD(2)<Apertura_Arreglo>
+                            valoresArreglos(){
+                                token2 = token;
+                                checarAsignaciones1(token1, token2);
+                                valoresUnidim = new ArrayList<String>(JCSharp.valoresArregloActual);
+                                esBidimensional = false;
+                                filas = 1;
+                                columnas = valoresUnidim.size();
+                            }
+                    <Cierre_Arreglo> {
+                ArregloSimbolo simbolo = new ArregloSimbolo(idtoken, columnas, 0);
+                JCSharp.tablaDimensionesArreglos.put(token1.image, simbolo);
+            }
+        |
+        LOOKAHEAD(2)<Apertura_Arreglo>
+            (<Apertura_Arreglo>
+                    valoresArreglos(){
+                        token2 = token;
+                        checarAsignaciones1(token1, token2);
+                        fila = new ArrayList<String>(JCSharp.valoresArregloActual);
+                        valoresBidim.add(fila);
+                        columnas = JCSharp.valoresArregloActual.size();
+                        columnasOficiales = columnas;
+                    }
+            <Cierre_Arreglo>
+            (<Separador>{JCSharp.valoresArregloActual.clear();}
+                    <Apertura_Arreglo>
+                            valoresArreglos(){
+                                token2 = token;
+                                checarAsignaciones1(token1, token2);
+                                fila = new ArrayList<String>(JCSharp.valoresArregloActual);
+                                valoresBidim.add(fila);
+
+                                int columnasActuales = JCSharp.valoresArregloActual.size();
+                                if (columnasActuales != columnasOficiales) {
+                                    totalSemanticos++;
+                                    errores.add("Error Semántico; Línea " + token.beginLine + "; Columna " + token.beginColumn + 
+                                    "; Se encontró una inconsistencia en el tamaño del arreglo; La primera fila tiene " + columnasOficiales + " columnas, pero otra tiene " + columnasActuales + "; Solución: Asegúrese de que todas las filas en un arreglo bidimensional tengan el mismo número de elementos." );
+                                   
+                                }
+                            }
+            <Cierre_Arreglo>)*)
+            <Cierre_Arreglo>{
+                esBidimensional = true;
+                filas = valoresBidim.size();
+                ArregloSimbolo simbolo = new ArregloSimbolo(idtoken, filas, columnas);
+                JCSharp.tablaDimensionesArreglos.put(token1.image, simbolo);
+
+            }
+        )
+        <Delimitador>{
+            
+            int tamanoDelTipo = JCSharp.getTamanoEnBytes(idtoken);
+            if (esBidimensional) {
+                String tempSize = String.valueOf(filas * columnas * tamanoDelTipo);
+                JCSharp.codigo.generarMalloc(token1.image, tempSize);
+                for (int i = 0; i < filas; i++) {
+                    for (int j = 0; j < columnas; j++) {
+                        if (j < valoresBidim.get(i).size()) {
+                            String valorRef = valoresBidim.get(i).get(j);
+                            
+                            String tempRowOffset = JCSharp.codigo.generar("", String.valueOf(i), "*", String.valueOf(columnas));
+                            String tempColOffset = JCSharp.codigo.generar("", tempRowOffset, "+", String.valueOf(j));
+                            String tempTotalOffset = JCSharp.codigo.generar("", tempColOffset, "*", String.valueOf(tamanoDelTipo)
+                            );
+                            String tempAddr = JCSharp.codigo.generar("", token1.image, "+", tempTotalOffset);
+                            
+                            JCSharp.codigo.generar("*" + tempAddr, valorRef);
+                        }
+                    }
+                }
+            } else {
+                String tempSize = String.valueOf(columnas * tamanoDelTipo);
+                
+                JCSharp.codigo.generarMalloc(token1.image, tempSize);
+                for (int i = 0; i < valoresUnidim.size(); i++) {
+                    String valorRef = valoresUnidim.get(i);
+                    String tempOffset = JCSharp.codigo.generar("", String.valueOf(i), "*", String.valueOf(tamanoDelTipo));
+                    String tempAddr = JCSharp.codigo.generar("", token1.image, "+", tempOffset);
+                    JCSharp.codigo.generar("*" + tempAddr, valorRef);
+                }
+            }
+            
+            JCSharp.valoresArregloActual.clear();
+            JCSharp.nombreArregloActual = "";
+        }
+    }
+    catch(ParseException e){
+        if(e.currentToken.kind == Identificador_Arreglo && e.currentToken.next.kind != Asignacion){
+            totalSintacticos++;
+            errores.add("Error Sintáctico;Línea " + token.beginLine + "; Columna " + token.beginColumn + 
+            ";Se encontró '"+e.currentToken.image+"'; Se esperaba inicialización de un arreglo; Solución: Coloque = para asignar un valor/expresión."); 
+        }
+        else if(e.currentToken.next.kind != Cierre_Arreglo){
+            totalSintacticos++;
+            errores.add("Error Sintáctico;Línea " + token.beginLine + "; Columna " + token.beginColumn + 
+            ";Se encontró '"+e.currentToken.image+"'; Se esperaba corchete de apertura y cierre; Solución: Coloque '[' o ']'"); 
+        }
+        else if(e.currentToken.kind == Apertura_Arreglo && e.currentToken.next.kind == Cierre_Arreglo){
+            totalSintacticos++;
+            errores.add("Error Sintáctico;Línea " + token.beginLine + "; Columna " + token.beginColumn + 
+            ";Se encontró '"+e.currentToken.image+"'; Se esperaba un índice numérico entero; Solución: Coloque un valor entero como posición del arreglo."); 
+        }
+        else if(e.currentToken.kind == Cierre_Arreglo && e.currentToken.next.kind != Delimitador){
+            totalSintacticos++;
+            errores.add("Error Sintáctico;Línea " + token.beginLine + "; Columna " + token.beginColumn + 
+            ";Se encontró '"+e.currentToken.image+"'; Se esperaba inicialización de un arreglo; Solución: Coloque ; para finalizar la sentencia."); 
+        }
+    }
+}
+
+void inicializarPosicionArreglo():
+{
+    NodoAST nodoArr = null;
+    NodoAST nodoExpr = null;
+    Token tokAsig = null;
+    String refDireccion = null;
+    String refValor = null;
+}
+{
+    try {
+        nodoArr = accesoArreglo()
+        <Asignacion>
+        (
+            LOOKAHEAD(expresion() <Concatenacion>)
+            nodoExpr = expresionParaString()
+            |
+            nodoExpr = expresion()
+        )
+        {
+            Integer tipoArreglo = JCSharp.obtenerTipoArreglo(nodoArr.token.image);
+            Integer tipoExpr = JCSharp.evaluarExpresion(nodoExpr);
+            tokAsig = JCSharp.crearTokenDesdeExpr(nodoExpr, tipoExpr, nodoArr.token);
+            String errorMsg = JCSharp.checarTiposArreglo(tipoArreglo, tokAsig);
+            if (!" ".equals(errorMsg)) {
+                totalSemanticos++;
+                errores.add(errorMsg);
+            }
+            
+            refDireccion = generarCodigoDireccionArreglo(nodoArr);
+            refValor = generarCodigoDesdeAST(nodoExpr);
+            
+            JCSharp.codigo.generar("*" + refDireccion, refValor);
+        }
+        <Delimitador>
+    } catch(ParseException e) {
+        if(e.currentToken.next.kind != Asignacion){
+            totalSintacticos++;
+            errores.add("Error Sintáctico en la asignación de arreglo; Línea " + token.beginLine + "; Columna " + token.beginColumn + "; Se esperaba un valor en posicion de arreglo; Solución: Coloque = para asignar expresiones.");
+        }
+        else if(e.currentToken.next.kind != Delimitador){
+            totalSintacticos++;
+            errores.add("Error Sintáctico en la asignación de arreglo; Línea " + token.beginLine + "; Columna " + token.beginColumn + "; Se esperaba un valor en posicion de arreglo; Solución: Coloque ; para finalizar la sentencia");
+        }
+    }
+}
+
+NodoAST accesoArreglo():
+{
+    Token token1 = null;
+    NodoAST index1 = null;
+    NodoAST index2 = null;
+}
+{
+    try {
+        token1 = <Identificador_Arreglo> {
+            checkVariable1(token1);
+        }
+        <Apertura_Arreglo>
+        index1 = expresion()
+        <Cierre_Arreglo>
+
+        (
+            <Apertura_Arreglo>
+            index2 = expresion()
+            <Cierre_Arreglo>
+        )?
+        {
+
+            ArregloSimbolo simbolo = JCSharp.tablaDimensionesArreglos.get(token1.image);
+            if (simbolo == null) {
+                return NodoAST.errorNode();
+            }
+            if (index1 != null && !index1.esError) {
+                Integer tipoIdx1 = JCSharp.evaluarExpresion(index1);
+                if (tipoIdx1 == null || tipoIdx1 != JCSharp.TOK_DATO_ENTERO) {
+                    errores.add("Error Semántico; Línea " + token1.beginLine + 
+                                     "; Columna " + token1.beginColumn +
+                                     "; Índice de arreglo no es de tipo entero; Solución: Coloque un valor o expresión de tipo entero en la posición.");
+                    totalSemanticos++;
+                }
+            }
+            
+            if (index2 != null && !index2.esError) {
+                Integer tipoIdx2 = JCSharp.evaluarExpresion(index2);
+                if (tipoIdx2 == null || tipoIdx2 != JCSharp.TOK_DATO_ENTERO) {
+                    errores.add("Error Semántico; Línea " + token1.beginLine + 
+                                     "; Columna " + token1.beginColumn +
+                                     "; El segundo índice del arreglo no es de tipo entero; Solución: Coloque un valor o expresión de tipo entero en la posición.");
+                    totalSemanticos++;
+                }
+            }
+
+            boolean esAcceso2D = (index2 != null);
+            boolean esDeclarado2D = (simbolo.dimension2 > 0);
+
+            if (esAcceso2D && !esDeclarado2D) {
+                totalSemanticos++;
+                errores.add(JCSharp.formatoError(token1, "Error de dimensionalidad: El arreglo '" + token1.image + "' es de 1 dimensión", "Use solo un índice para este arreglo."));
+            }
+
+            if (!esAcceso2D && esDeclarado2D) {
+                totalSemanticos++;
+                errores.add(JCSharp.formatoError(token1, "Error de dimensionalidad: El arreglo '" + token1.image + "' es de 2 dimensiones", "Use dos índices para este arreglo."));
+            }
+
+            if (index1 != null && index1.esHoja() && index1.token.kind == Entero) { 
+                String numeroCompleto = (index1.signo != null ? "-" : "") + index1.token.image;
+                int idx1 = Integer.parseInt(numeroCompleto);
+                if (idx1 < 0 || idx1 >= simbolo.dimension1) {
+                    totalSemanticos++;
+                    errores.add("Error Semántico; Línea " + token1.beginLine + "; Columna " + token1.beginColumn + 
+                        "; Se encontró '"+numeroCompleto+"'; Índice '" + idx1 + "' fuera de los límites para la primera dimensión; Solución: El índice debe estar en el rango [0..." + (simbolo.dimension1 - 1) + "]." );
+                }
+            }
+
+            if (esAcceso2D && index2 != null && index2.esHoja() && index2.token.kind == Entero) {
+                String numeroCompleto = (index2.signo != null ? "-" : "") + index2.token.image;
+                int idx2 = Integer.parseInt(numeroCompleto);
+                if (idx2 < 0 || idx2 >= simbolo.dimension2) {
+                    totalSemanticos++;
+                    errores.add("Error Semántico; Línea " + token1.beginLine + "; Columna " + token1.beginColumn + 
+                        "; Se encontró '"+numeroCompleto+"'; Índice '" + idx2 + "' fuera de los límites para la segunda dimensión; Solución: El índice debe estar en el rango [0..." + (simbolo.dimension2 - 1) + "]." );
+                }
+            }
+            
+            return new NodoAST(token1, index1, index2);
+        }
+    } catch(ParseException e) {
+        if(e.currentToken.kind == Apertura_Arreglo && e.currentToken.next.kind == Cierre_Arreglo){
+            totalSintacticos++;
+            errores.add("Error Sintáctico;Línea " + token.beginLine + "; Columna " + token.beginColumn + 
+            ";Se encontró '"+e.currentToken.image+"'; Se esperaba un índice numérico entero; Solución: Coloque un valor entero como posición del arreglo."); 
+        }
+        else if(e.currentToken.next.kind != Cierre_Arreglo){
+            totalSintacticos++;
+            errores.add("Error Sintáctico;Línea " + token.beginLine + "; Columna " + token.beginColumn + 
+            ";Se encontró '"+e.currentToken.image+"'; Se esperaba corchete de apertura y cierre; Solución: Coloque ]"); 
+        }
+        return NodoAST.errorNode();
+    }
+}
+
+void declaracionConstantes():
+{
+    int idtoken;
+	Token token1;
+	Token token2 = null;
+    NodoAST exprAST;
+    String temp;
+}
+{
+  try {
+    tipoDato(){idtoken = token.kind;}
+    (token1 = <Identificador_Constante> {insertarSimbolos1(token1, idtoken);})
+    <Asignacion>
+    exprAST = tipoValor(){
+        token2 = token;
+        checarAsignaciones1(token1, token2);
+        temp = generarCodigoDesdeAST(exprAST);
+        JCSharp.codigo.generar(token1.image, temp);
+    }
+    <Delimitador>
+  }
+  catch(ParseException e){
+        if(token2 == null){
+        totalSintacticos++;
+            errores.add("Error Sintáctico; Línea " + token.beginLine + "; Columna " + token.beginColumn + 
+            ";Se encontró '"+e.currentToken.image+"'; Se esperaba un valor; Solución: Coloque un valor acorde al tipo de dato de la constante."); 
+        }
+        if(e.currentToken.kind == Identificador_Constante && e.currentToken.next.kind != Asignacion){
+            totalSintacticos++;
+            errores.add("Error Sintáctico; Línea " + token.beginLine + "; Columna " + token.beginColumn + 
+            ";Se encontró '"+e.currentToken.image+"'; Se esperaba declaración de constante; Solución: Coloque = para asignar un valor."); 
+        }
+        else if(e.currentToken.next.kind == Suma || e.currentToken.next.kind == Resta || e.currentToken.next.kind == Multiplicacion || e.currentToken.next.kind == Division || e.currentToken.next.kind == Division_Modular){
+            totalSintacticos++;
+            errores.add("Error Sintáctico; Línea " + token.beginLine + "; Columna " + token.beginColumn + 
+            ";Se encontró '"+e.currentToken.image+"'; Expresión inesperada; Solución: No coloque expresiones en las constantes, solamente valores."); 
+        }
+        else if(e.currentToken.next.kind != Delimitador){
+            totalSintacticos++;
+            errores.add("Error Sintáctico; Línea " + token.beginLine + "; Columna " + token.beginColumn + 
+            ";Se encontró '"+e.currentToken.image+"'; Se esperaba declaración de constante; Solución: Coloque ; para finalizar la sentencia."); 
+        }
+    }
+}
+
+void incrementarDecrementarVariable() : 
+{
+    Token tokVar;
+    Token tokOp=null;
+    NodoAST nodo = null;
+ NodoAST rhs = null;
+    String temp;
+}
+{
+    try {
+        nodo = expresionIncrementoDecremento()
+        <Delimitador>
+        { 
+            if (nodo != null && !nodo.esError) {
+                generarCodigoDesdeAST(nodo);
+            }
+        }
+
+    } catch(ParseException e) {
+        if(e.currentToken.kind == Identificador_Variable && (e.currentToken.next.kind !=Incremento || e.currentToken.next.kind != Decremento)){
+            totalSintacticos++;
+            errores.add("Error Sintáctico;Línea " + token.beginLine + "; Columna " + token.beginColumn + 
+            ";Se encontró '"+e.currentToken.image+"'; Se esperaba un incremento/decremento en el valor de una variable; Solución: Coloque ++ para incremento o -- para decremento.");
+        }
+        else if(e.currentToken.next.kind != Delimitador){
+            totalSintacticos++;
+            errores.add("Error Sintáctico;Línea " + token.beginLine + "; Columna " + token.beginColumn + 
+            ";Se encontró '"+e.currentToken.image+"'; Se esperaba un incremento/decremento en el valor de una variable; Solución: Coloque ; para finalizar la sentencia.");
+    }
+    }
+}
+
+void bloqueSentencias():{} {
+    try{
+        <Llave_Apertura>(Sentencias())*<Llave_Cierre>
+    }
+    catch(ParseException e){
+        JCSharp.errorLLave = true;
+        saltando(Identificador_Variable, Identificador_Arreglo, Dato_Entero, Dato_Flotante, Cadena, Caracter, Booleano, Mostrar, Leer, Si, Segun, Para, Mientras, Hacer, Funcion_Inicio, Retornar, Romper, Fin);
+        totalSintacticos++;
+        errores.add("Error Sintáctico; Línea " + token.beginLine + "; Columna " + token.beginColumn + "; Se encontró '"+e.currentToken+"' ;Se esperaba un bloque de sentencias; Solución: Coloque llave de apertura y cierre.");   
+    }
+}
+
+void declaracionIf():{
+    JCSharp.IfExistente = true;
+    NodoAST condicion = null;
+    String labelElse = null;
+    String labelFin = null;
+    String tempCond;
+    boolean esConstante = false;
+    boolean valorConstante = false;
+    boolean tieneElse = false;
+}
+{
+    try {
+        <Si><Parentesis_Apertura>
+            condicion = expresion()
+        <Parentesis_Cierre>
+        {
+            condicionales(condicion);
+            
+            labelElse = JCSharp.codigo.nuevaEtiqueta();
+            labelFin = JCSharp.codigo.nuevaEtiqueta();
+
+            tempCond = generarCodigoDesdeAST(condicion);
+            JCSharp.codigo.generar("", tempCond, "if_false", labelElse);
+        }
+
+        bloqueSentencias()
+        {
+            if (getToken(1).kind == SiNo) {
+                JCSharp.codigo.generarSalto(labelFin);
+            }
+            JCSharp.codigo.generarLabel(labelElse);
+        }
+        
+        (
+            LOOKAHEAD(2)<SiNo>
+            {
+                tieneElse = true;
+            }
+            bloqueSentencias()
+        )?
+        
+        {
+            if (tieneElse) {
+                JCSharp.codigo.generarLabel(labelFin);
+            }
+        }
+    }
+    catch(ParseException e) {
+        Token errorToken = e.currentToken;
+        totalSintacticos++;
+        if(errorToken.next != null && errorToken.next.kind != Parentesis_Apertura){
+            errores.add("Error Sintáctico; Línea " + errorToken.beginLine + "; Columna " + errorToken.beginColumn + "; Se encontró '"+errorToken.image+"'; Se esperaba paréntesis de apertura. Solución: Coloque ( ");
+        }
+        else {
+            errores.add("Error Sintáctico; Línea " + errorToken.beginLine + "; Columna " + errorToken.beginColumn + "; Se encontró '"+errorToken.image+"'; Se esperaba paréntesis de cierre. Solución: Coloque ) ");
+        }
+    }
+}
+
+void declaracionFor():{
+    this.breakEnCiclo = true;
+    String labelInicio = null; 
+    String labelCondicion = null;
+    String labelPaso = null;
+    String labelFin = null;
+    NodoAST condicion = null;
+    NodoAST paso = null;
+    String tempCond = null;
+}
+{
+    try{
+        <Para> 
+        <Parentesis_Apertura>
+            inicializacionFor()
+            condicion = condicionFor()
+            <Delimitador>
+            paso = pasoFor()
+        <Parentesis_Cierre>
+        {
+            labelInicio = JCSharp.codigo.nuevaEtiqueta();
+            labelCondicion = JCSharp.codigo.nuevaEtiqueta();
+            labelPaso = JCSharp.codigo.nuevaEtiqueta();
+            labelFin = JCSharp.codigo.nuevaEtiqueta();
+            pilaEtiquetasSalida.push(labelFin);
+            JCSharp.codigo.generarSalto(labelCondicion);
+            JCSharp.codigo.generarLabel(labelPaso);
+            if (paso != null) {
+                generarCodigoDesdeAST(paso);
+            }
+            JCSharp.codigo.generarSalto(labelCondicion);
+            JCSharp.codigo.generarLabel(labelInicio);
+        }
+        bloqueSentencias()
+        {
+            JCSharp.codigo.generarSalto(labelPaso);
+            JCSharp.codigo.generarLabel(labelCondicion);
+            if (condicion != null) {
+                condicionales(condicion);
+                tempCond = generarCodigoDesdeAST(condicion);
+                JCSharp.codigo.generar("", tempCond, "if_true", labelInicio);
+            } else {
+                JCSharp.codigo.generarSalto(labelInicio); 
+            }
+            
+            JCSharp.codigo.generarLabel(labelFin);
+            pilaEtiquetasSalida.pop();
+            this.breakEnCiclo = false;
+        }
+    }
+    catch(ParseException e){
+        Token errorToken = e.currentToken;
+        totalSintacticos++;
+        errores.add("Error Sintáctico en for; Línea " + errorToken.beginLine + "; Columna " 
+                    + errorToken.beginColumn + "; Sintaxis esperada: for (inicializacion; condicion; paso) { ... }; Solución: Revise la estructura del ciclo.");
+    }
+}
+
+void inicializacionFor():{}
+{
+    (
+        LOOKAHEAD(tipoDato() <Identificador_Variable> <Asignacion>) declaracionVariables()
+        | LOOKAHEAD(2) cambiarValorVariable()
+        | LOOKAHEAD(2) incrementarDecrementarVariable()
+        | <Delimitador>
+    )
+}
+
+NodoAST condicionFor():{
+    NodoAST condicion = null;
+}
+{
+    (
+        condicion = expresion()
+        | {} 
+    )
+    { return condicion; }
+}
+
+NodoAST pasoFor():{
+    NodoAST nodo = null;
+}
+{
+    (
+        LOOKAHEAD(2)
+        nodo = expresionIncrementoDecremento()
+        | LOOKAHEAD(2)
+        nodo = expresionAsignacion()
+        | {}
+    )
+    { return nodo; }
+}
+
+/*void parametrosFor():
+{
+ Token parametro;
+ Token tipovalor;
+ Token signo = null;
+}
+{
+    try{
+        (((LOOKAHEAD(2)signo = <Resta>)?tipoValor(){tipovalor = token;condicionales5(tipovalor);this.for_fin = (signo != null ? "-" : "") + tipovalor.image; signo = null;}) | (parametro = <Identificador_Variable>{checkVariable3(parametro);this.for_fin = parametro.image;}))
+        <Separador>
+        (((LOOKAHEAD(2)signo = <Resta>)?tipoValor(){tipovalor = token;condicionales5(tipovalor);this.for_paso = (signo != null ? "-" : "") + tipovalor.image; signo = null;}) | (parametro = <Identificador_Variable>{checkVariable3(parametro);this.for_paso = parametro.image;}))
+    }
+    catch(ParseException e){
+        totalSintacticos++;
+        errores.add("Error Sintáctico; Línea " + token.beginLine + "; Columna " + token.beginColumn + "; Se encontró "+e.currentToken+" ;Se esperaban parámetros de control de un for; Solución: Los parámetros son: (valor_final, incremento/decremento).");
+    }
+}*/
+
+void declaracionWhile():
+{
+    NodoAST condicion = null;
+    this.breakEnCiclo = true;
+    String labelCondicion = null;
+    String labelFin = null;
+}
+{
+    try{
+        <Mientras>
+        {
+            labelCondicion = JCSharp.codigo.nuevaEtiqueta();
+            labelFin = JCSharp.codigo.nuevaEtiqueta();
+            pilaEtiquetasSalida.push(labelFin);
+            JCSharp.codigo.generarLabel(labelCondicion);
+        }
+        <Parentesis_Apertura>
+            condicion = expresion()
+            {
+                condicionales(condicion);
+                String tempCond = generarCodigoDesdeAST(condicion);
+                JCSharp.codigo.generar("", tempCond, "if_false", labelFin);
+            }
+        <Parentesis_Cierre>
+        bloqueSentencias()
+        {
+            JCSharp.codigo.generarSalto(labelCondicion);
+            JCSharp.codigo.generarLabel(labelFin);
+            pilaEtiquetasSalida.pop();
+            this.breakEnCiclo = false;
+        }
+    }
+    catch(ParseException e) {
+        if(e.currentToken.kind == Mientras &&e.currentToken.next.kind != Parentesis_Apertura){
+            totalSintacticos++;
+            errores.add("Error Sintáctico; Línea " + token.beginLine + "; Columna " + token.beginColumn + "; Se encontró "+e.currentToken+" ;Se esperaba paréntesis de apertura y cierre. Solución: Coloque ( ");
+        }
+        else if(e.currentToken.next.kind != Parentesis_Cierre){
+            totalSintacticos++;
+            errores.add("Error Sintáctico; Línea " + token.beginLine + "; Columna " + token.beginColumn + "; Se encontró "+e.currentToken+" ;Se esperaba paréntesis de apertura y cierre. Solución: Coloque ) ");
+        }
+    }
+}
+
+void declaracionDoWhile():
+{
+    NodoAST condicion = null;
+    this.breakEnCiclo = true;
+    String labelInicio = null;
+    String labelFin = null;
+}
+{
+    try{
+        <Hacer>
+        {
+            labelInicio = JCSharp.codigo.nuevaEtiqueta();
+            labelFin = JCSharp.codigo.nuevaEtiqueta();
+            pilaEtiquetasSalida.push(labelFin);
+            JCSharp.codigo.generarLabel(labelInicio);
+        }
+        bloqueSentencias()
+        <Mientras><Parentesis_Apertura>
+            condicion = expresion()
+            {
+                condicionales(condicion);
+                String tempCond = generarCodigoDesdeAST(condicion);
+                JCSharp.codigo.generar("", tempCond, "if_true", labelInicio);
+            }
+        <Parentesis_Cierre>
+        <Delimitador>
+        {
+            JCSharp.codigo.generarLabel(labelFin);
+            pilaEtiquetasSalida.pop();
+            this.breakEnCiclo = false;
+        }
+    }
+    catch(ParseException e) {
+        if((e.currentToken.kind == Mientras  || e.currentToken.kind == Llave_Cierre || e.currentToken.kind == Llave_Apertura || e.currentToken.kind == Hacer) &&e.currentToken.next.kind != Parentesis_Apertura){
+            totalSintacticos++;
+            errores.add("Error Sintáctico; Línea " + token.beginLine + "; Columna " + token.beginColumn + "; Se encontró "+e.currentToken+" ;Se esperaba paréntesis de apertura y cierre. Solución: Coloque ( ");
+        }
+        else if(e.currentToken.kind != Parentesis_Cierre){
+            totalSintacticos++;
+            errores.add("Error Sintáctico; Línea " + token.beginLine + "; Columna " + token.beginColumn + "; Se encontró "+e.currentToken+" ;Se esperaba paréntesis de apertura y cierre. Solución: Coloque ) ");
+        }
+        else if(e.currentToken.next.kind != Delimitador){
+            totalSintacticos++;
+            errores.add("Error Sintáctico;Línea " + token.beginLine + "; Columna " + token.beginColumn + 
+            ";Se encontró '"+e.currentToken.image+"'; Se esperaba declaración de constante; Solución: Coloque ; para finalizar la sentencia."); 
+        }
+    }
+}
+
+void escritura():{
+    NodoAST nodoExpr = null;
+    Token tokPrint = null;
+}
+{
+    try{
+        (tokPrint = <Mostrar> | tokPrint = <Imprimir_Con_Salto>)
+        nodoExpr = expresionParaString()
+        <Delimitador>
+        {
+            String resultadoFinal = generarCodigoDesdeAST(nodoExpr);
+            
+            if (nodoExpr.esError) {
+            }
+            else if (tokPrint.kind == TOK_IMPRIMIR_CON_SALTO) {
+                JCSharp.codigo.generarPrint(resultadoFinal, true);
+            } else {
+                JCSharp.codigo.generarPrint(resultadoFinal, false);
+            }
+        }
+    }
+    catch(ParseException e) {
+        totalSintacticos++;
+errores.add("Error Sintáctico en print/println; Línea " + token.beginLine + "; Columna " + token.beginColumn + "; "
+            + "Se encontró '"+e.currentToken.image+"'; "
+            + "Solución: Se esperaba una expresión (ej. \"hola\"), concatenación (>>) o fin de sentencia (;).");
+        
+        saltando(Delimitador);
+    }
+}
+
+void lectura():
+{
+    Token tokencito = null;
+    NodoAST nodoArreglo = null;
+    String destinoCI = null;
+}
+{
+    try{
+        <Leer>(tokencito=<Insercion>)
+        (
+            LOOKAHEAD(2)(tokencito = <Identificador_Variable>
+            {
+                checkVariable1(tokencito);
+                destinoCI = tokencito.image; 
+            }
+            )
+            | nodoArreglo = accesoArreglo()
+            {
+                String refDireccion = generarCodigoDireccionArreglo(nodoArreglo);
+                
+                destinoCI = "*" + refDireccion;
+            }
+        )
+        <Delimitador>
+        {
+            JCSharp.codigo.generarLeer(destinoCI); 
+        }
+    }
+    catch(ParseException e){
+        if(e.currentToken.kind == Leer && e.currentToken.next.kind != Insercion){
+            totalSintacticos++;
+            errores.add("Error Sintáctico; Línea " + token.beginLine + "; Columna " + token.beginColumn + "; Se encontró "+e.currentToken+" ;Se esperaba una entrada de datos por teclado; Solución: Escriba << para colocar la variable donde se almacenará el valor.");
+        }
+        if((e.currentToken.kind == Insercion || e.currentToken.kind == Leer) && tokencito == null){
+            totalSintacticos++;
+            errores.add("Error Sintáctico; Línea " + token.beginLine + "; Columna " + token.beginColumn + "; Se encontró "+e.currentToken+" ;Se esperaba una entrada de datos por teclado; Solución: Coloque una variable o posición de arreglo.");
+        }
+        if((e.currentToken.kind == Insercion || e.currentToken.kind == Leer) && (tokencito == null || tokencito != null) && e.currentToken.next.kind != Delimitador){
+            totalSintacticos++;
+            errores.add("Error Sintáctico; Línea " + token.beginLine + "; Columna " + token.beginColumn + "; Se encontró "+e.currentToken+" ;Se esperaba una entrada de datos por teclado; Solución: Coloque ; para finalizar la sentencia.");
+        }
+    }
+}
+
+void declaracionSwitch():
+{
+    Token variableSwitch = null;
+    NodoAST valorCase = null;
+    String labelFinSwitch = JCSharp.codigo.nuevaEtiqueta();
+    ArrayList<String> labelsTestCases = new ArrayList<String>();
+    int caseCount = 0;
+    String labelProximoTest = null;
+
+    Set<String> casesVistos = new HashSet<String>();
+}
+{
+    try {
+        <Segun>
+        <Parentesis_Apertura>
+            (variableSwitch = <Identificador_Variable>{checkVariable2(variableSwitch);})
+        <Parentesis_Cierre>
+        <Llave_Apertura>
+        (<Caso> (valorCase = tipoValor() {
+            condicionales6(valorCase.token);
+            
+            String valor = valorCase.token.image;
+            if (casesVistos.contains(valor)) {
+                totalSemanticos++;
+                errores.add(formatoError(valorCase.token,
+                    "Etiqueta 'case' duplicada: " + valor,
+                    "Cada valor 'case' dentro de un 'switch' debe ser único."));
+            } else {
+                casesVistos.add(valor);
+            }
+        })
+            {
+                labelProximoTest = JCSharp.codigo.nuevaEtiqueta();
+
+                String refComparacion = JCSharp.codigo.generar("", variableSwitch.image, "==", valorCase.token.image);
+
+                JCSharp.codigo.generar("", refComparacion, "if_false", labelProximoTest);
+            }
+
+            ( LOOKAHEAD({ getToken(1).kind != Caso && getToken(1).kind != Llave_Cierre }) Sentencias() )*
+            {
+                JCSharp.codigo.generarSalto(labelFinSwitch);
+                
+                if (labelProximoTest != null) {
+                    JCSharp.codigo.generarLabel(labelProximoTest);
+                    labelProximoTest = null;
+                }
+            }
+        )*
+        <Llave_Cierre>
+        {
+            JCSharp.codigo.generarLabel(labelFinSwitch);
+        }
+    }
+    catch(ParseException e){
+        saltando(Llave_Apertura, Fin);
+        if(e.currentToken.kind == Segun &&e.currentToken.next.kind != Parentesis_Apertura){
+            totalSintacticos++;
+            errores.add("Error Sintáctico; Línea " + token.beginLine + "; Columna " + token.beginColumn + "; Se encontró "+e.currentToken+" ;Se esperaba paréntesis de apertura y cierre. Solución: Coloque ( ");
+        }
+        else if(e.currentToken.kind == Parentesis_Apertura && (e.currentToken.next.kind == Parentesis_Cierre || e.currentToken.next.kind != Identificador_Variable || variableSwitch == null)){
+            totalSintacticos++;
+            errores.add("Error Sintáctico; Línea " + token.beginLine + "; Columna " + token.beginColumn + "; Se encontró "+e.currentToken+" ;Se esperaba variable de control; Solución: Coloque una variable para controlar switch-case.");
+        }
+        else if((e.currentToken.kind == Parentesis_Apertura || e.currentToken.kind == Identificador_Variable) && e.currentToken.next.kind != Parentesis_Cierre){
+            totalSintacticos++;
+            errores.add("Error Sintáctico; Línea " + token.beginLine + "; Columna " + token.beginColumn + "; Se encontró "+e.currentToken+" ;Se esperaba paréntesis de apertura y cierre. Solución: Coloque ) ");
+        }
+        else if(e.currentToken.kind == Caso && valorCase == null){
+            totalSintacticos++;
+            errores.add("Error Sintáctico; Línea " + token.beginLine + "; Columna " + token.beginColumn + "; Se encontró "+e.currentToken+" ;Se esperaba un valor para el case; Solución: Coloque un valor numérico entero después del el case.");
+        }
+    }
+}
+
+
+String[][] parametros():{
+List<String[]> listaParams = new ArrayList<String[]>();
+int tipoActual;
+Token idParam;
+}{
+    try{
+        <Parentesis_Apertura>
+        (tipoDato(){tipoActual = token.kind;} 
+        (idParam=<Identificador_Variable>{
+            listaParams.add(new String[]{ String.valueOf(tipoActual), idParam.image });
+            insertarSimbolos1(idParam, tipoActual);
+        })
+        ( <Separador> 
+        tipoDato(){tipoActual = token.kind;}  
+        (idParam=<Identificador_Variable>{
+            listaParams.add(new String[]{ String.valueOf(tipoActual), idParam.image });
+            insertarSimbolos1(idParam, tipoActual);
+        }) )*)?
+        <Parentesis_Cierre>
+        {
+        return listaParams.toArray(new String[0][0]);
+    }
+    }catch(ParseException e){
+        saltando(Llave_Apertura, Llave_Cierre);
+        if(e.currentToken.kind == Identificador_Funcion &&e.currentToken.next.kind != Parentesis_Apertura){
+            totalSintacticos++;
+            errores.add("Error Sintáctico; Línea " + token.beginLine + "; Columna " + token.beginColumn + "; Se encontró "+e.currentToken+" ;Se esperaba paréntesis de apertura y cierre. Solución: Coloque ( ");
+        }
+        else if((e.currentToken.kind == 20 
+        || e.currentToken.kind == 21 
+        || e.currentToken.kind == 22 
+        || e.currentToken.kind == 23 
+        || e.currentToken.kind == 24) && e.currentToken.next.kind != Identificador_Variable){
+            totalSintacticos++;
+            errores.add("Error Sintáctico; Línea " + token.beginLine + "; Columna " + token.beginColumn + "; Se encontró "+e.currentToken+" ;Se esperaba un parámetro para la función; Solución: Coloque un identificador de variable válido después del tipo de dato."); 
+        }
+        else if(e.currentToken.kind == Parentesis_Apertura && (e.currentToken.kind != 20 
+        || e.currentToken.kind != 21 
+        || e.currentToken.kind != 22 
+        || e.currentToken.kind != 23 
+        || e.currentToken.kind != 24)){
+            totalSintacticos++;
+            errores.add("Error Sintáctico; Línea " + token.beginLine + "; Columna " + token.beginColumn + "; Se encontró "+e.currentToken+" ;Se esperaba un parámetro para la función; Solución: Coloque un tipo de dato antes de colocar la variable."); 
+        }
+        else if(e.currentToken.kind == Separador && (e.currentToken.kind != 20 
+        || e.currentToken.kind != 21 
+        || e.currentToken.kind != 22 
+        || e.currentToken.kind != 23 
+        || e.currentToken.kind != 24)){
+            totalSintacticos++;
+            errores.add("Error Sintáctico; Línea " + token.beginLine + "; Columna " + token.beginColumn + "; Se encontró "+e.currentToken+" ;Se esperaba un parámetro para la función. Solución: Coloque un tipo de dato antes de colocar la variable."); 
+        }
+        else if(e.currentToken.next.kind != Parentesis_Cierre){
+            totalSintacticos++;
+            errores.add("Error Sintáctico; Línea " + token.beginLine + "; Columna " + token.beginColumn + "; Se encontró "+e.currentToken+" ;Se esperaba paréntesis de apertura y cierre. Solución: Coloque ) ");
+        }
+        return listaParams.toArray(new String[0][0]);
+    } 
+}
+
+
+void Start() : {Token t;} {
+  (
+    t = <ERROR> {
+        totalLexicos++;
+        errores.add("Error Léxico; Línea " + t.beginLine + "; Columna " + t.beginColumn + 
+        "; Se encontró: '" + t.image + "'; Solución: Elimine el caracter no reconocido.");
+        recuperarErrorLexico();
+    }
+    
+    | t = <ERROR_FLOTANTE_MALFORMADO>{
+        totalLexicos++;
+        errores.add("Error Léxico; Línea " + t.beginLine + "; Columna " + t.beginColumn + 
+        "; Se encontró: '" + t.image + "'; Solución: Verifique que solo exista un punto decimal y que exista un valor después del punto decimal.");
+        recuperarErrorLexico();
+    }
+
+    | t = <ERROR_IDENTIFICADOR_ARREGLO> {
+        totalLexicos++;
+        errores.add("Error Léxico; Línea " + t.beginLine + "; Columna " + t.beginColumn + 
+        "; Se encontró: '" + t.image + "'; Solución: Un identificador de arreglo debe empezar con @ seguido de una letra, y no debe contener caracteres especiales.");
+        recuperarErrorLexico();
+    }
+
+    | t = <ERROR_IDENTIFICADOR_VARIABLE> {
+        totalLexicos++;
+        errores.add("Error Léxico; Línea " + t.beginLine + "; Columna " + t.beginColumn + 
+        "; Se encontró: '" + t.image + "'; Solución: Un identificador de variable debe empezar con $ seguido de una letra, y no debe contener caracteres especiales.");
+        recuperarErrorLexico();
+    }
+
+    | t = <ERROR_IDENTIFICADOR_CONSTANTE> {
+        totalLexicos++;
+        errores.add("Error Léxico; Línea " + t.beginLine + "; Columna " + t.beginColumn + 
+        "; Se encontró: '" + t.image + "'; Solución: Un identificador de constante debe empezar con # seguido de una letra, y no debe contener caracteres especiales.");
+        recuperarErrorLexico();
+    }
+    
+    | t = <ERROR_IDENTIFICADOR_CON_GUION> {
+        totalLexicos++;
+        errores.add("Error Léxico; Línea " + t.beginLine + "; Columna " + t.beginColumn + 
+        "; Se encontró: '" + t.image + "'; Solución: Los identificadores de variables ($), arreglos (@) y constantes (#) no deben contener guiones bajos ('_').");
+        recuperarErrorLexico();
+    }
+
+    | t = <ERROR_IDENTIFICADOR_FUNCION> {
+        totalLexicos++;
+        errores.add("Error Léxico; Línea " + t.beginLine + "; Columna " + t.beginColumn + 
+        "; Se encontró: '" + t.image + "'; Solución: Un identificador de función debe empezar con _ seguido de una letra, y no debe contener caracteres especiales.");
+        recuperarErrorLexico();
+    }
+
+    | t = <ERROR_IDENTIFICADOR_REPETIDO_IDENTIFICADORES> {
+        totalLexicos++;
+        errores.add("Error Léxico; Línea " + t.beginLine + "; Columna " + t.beginColumn + 
+        "; Se encontró: '" + t.image + "'; Solución: No repita los prefijos de identificador ($, @, #, _).");
+        recuperarErrorLexico();
+    }
+
+    | t = <ERROR_CADENA> { 
+        totalLexicos++;
+        errores.add("Error Léxico; Línea " + t.beginLine + "; Columna " + t.beginColumn + 
+        "; Se encontró: " + (t.image.replace("\n", "").replace("\r", "")) + "; Solución: Se esperaba el cierre de una cadena con comillas dobles.");
+        recuperarErrorLexico();
+    }
+ 
+    | t = <ERROR_COMILLA_SIMPLE> {
+        totalLexicos++;
+        errores.add("Error Léxico; Línea " + t.beginLine + "; Columna " + t.beginColumn + 
+        "; Se encontró: " + (t.image.replace("\n", "").replace("\r", "")) + "; Solución: Se esperaba el cierre de un caracter con comilla simple.");
+        recuperarErrorLexico();
+    }
+   
+    | t = <ERROR_COMILLA_SIMPLE_DOBLE_CARACTER> {
+        totalLexicos++;
+        errores.add("Error Léxico; Línea " + t.beginLine + "; Columna " + t.beginColumn + 
+        "; Se encontró: " + (t.image.replace("\n", "").replace("\r", "")) + "; Solución: Un caracter solo puede contener un símbolo. Elimine los caracteres extras.");
+        recuperarErrorLexico();
+    }
+ 
+    | t = <ERROR_COMILLA_SIMPLE_DOBLE_CARACTER_SIN_COMILLA> {
+        totalLexicos++;
+        errores.add("Error Léxico; Línea " + t.beginLine + "; Columna " + t.beginColumn + 
+        "; Se encontró: " + (t.image.replace("\n", "").replace("\r", "")) + "; Solución: Se esperaba un solo caracter entre comillas simples. Elimine los caracteres extras y añada la comilla de cierre.");
+        recuperarErrorLexico();
+    }
+
+    | t = <ERROR_OPERADORES_INCORRECTOS>{
+        totalLexicos++;
+        errores.add("Error Léxico; Línea " + t.beginLine + "; Columna " + t.beginColumn + 
+        "; Se encontró: '" + t.image + "'; Solución: Los operadores relacionales y lógicos no deben combinarse de forma inválida.");
+        recuperarErrorLexico();
+    }
+    
+    | t = <Letras>{
+        totalLexicos++;
+        errores.add("Error Léxico; Línea " + t.beginLine + "; Columna " + t.beginColumn + 
+        "; Se encontró: '" + t.image + "'; Palabra o token no definido; Solución: Verifique si es una palabra reservada mal escrita o una variable sin su prefijo ($, @, #).");
+        recuperarErrorLexico();
+    }
+    
+    | t = <ERROR_PALABRA>{
+        totalLexicos++;
+        errores.add("Error Léxico; Línea " + t.beginLine + "; Columna " + t.beginColumn + 
+        "; Se encontró: '" + t.image + "'; Palabra o token no definido; Solución: Verifique que esté escrito correctamente.");
+        recuperarErrorLexico();
+    }
+
+    | t = <ERROR_OPERADORES_ARITMETICOS_REPETIDOS>{
+        totalLexicos++;
+        errores.add("Error Léxico; Línea " + t.beginLine + "; Columna " + t.beginColumn + 
+        "; Se encontró: '" + t.image + "'; Solución: Los operadores aritméticos no deben repetirse de forma inválida; Solución: Para incremento/decremento use ++ o --.");
+        recuperarErrorLexico();
+    }
+  )
+}
+
+TOKEN: {
+  <ERROR: ~["a"-"z", "A"-"Z", "?", "0"-"9", "_", "+", "-","*","/",";","(",")", "\n", "\r", "{", "}", "[", "]", "=", "<", ">", ",", ".", "#", "@", "\"", "%", " "] >
+
+| <ERROR_PALABRA: ((["a"-"z", "A"-"Z","á","é","í","ó","ú","Á","É","Í","Ó","Ú","ñ","Ñ"])+(["0"-"9", ".", "^"])+)+ | ((["0"-"9", ".", "%", "^"])+(["a"-"z", "A"-"Z","á","é","í","ó","ú","Á","É","Í","Ó","Ú","ñ","Ñ"])+)+  >
+
+| <ERROR_FLOTANTE_MALFORMADO: ( (["0"-"9"])* (<Punto> (["0"-"9"])+)+)| (["0"-"9"])*<Punto> >
+
+| <ERROR_IDENTIFICADOR_REPETIDO_IDENTIFICADORES: ("@" | "$" | "_" | "#") ("@" | "$" | "_" | "#")+ (["a"-"z", "A"-"Z","0"-"9"])* >
+
+| <ERROR_IDENTIFICADOR_ARREGLO: "@" ( ~["a"-"z","A"-"Z"] (~["a"-"z","A"-"Z","0"-"9"])* |( (["a"-"z","A"-"Z","0"-"9"])*
+( ["á","é","í","ó","ú","Á","É","Í","Ó","Ú","ñ","Ñ","à","À","è","È","ì","Ì","ò","Ò","ù","Ù"] )
+( ["a"-"z","A"-"Z","0"-"9","á","é","í","ó","ú","Á","É","Í","Ó","Ú","ñ","Ñ","à","À","è","È","ì","Ì","ò","Ò","ù","Ù"] )*))>
+
+| <ERROR_IDENTIFICADOR_VARIABLE: "$" ( ~["a"-"z","A"-"Z"] (~["a"-"z","A"-"Z","0"-"9"])* |( (["a"-"z","A"-"Z","0"-"9"])*
+( ["á","é","í","ó","ú","Á","É","Í","Ó","Ú","ñ","Ñ","à","À","è","È","ì","Ì","ò","Ò","ù","Ù"] )
+( ["a"-"z","A"-"Z","0"-"9","á","é","í","ó","ú","Á","É","Í","Ó","Ú","ñ","Ñ","à","À","è","È","ì","Ì","ò","Ò","ù","Ù"] )*))>
+
+| <ERROR_IDENTIFICADOR_CONSTANTE: "#" ( ~["a"-"z","A"-"Z"] (~["a"-"z","A"-"Z","0"-"9"])* |( (["a"-"z","A"-"Z","0"-"9"])*
+( ["á","é","í","ó","ú","Á","É","Í","Ó","Ú","ñ","Ñ","à","À","è","È","ì","Ì","ò","Ò","ù","Ù"] )
+( ["a"-"z","A"-"Z","0"-"9","á","é","í","ó","ú","Á","É","Í","Ó","Ú","ñ","Ñ","à","À","è","È","ì","Ì","ò","Ò","ù","Ù"] )*))>
+
+| <ERROR_IDENTIFICADOR_FUNCION: "_" ( ~["a"-"z","A"-"Z"] (~["a"-"z","A"-"Z","0"-"9"])* |( (["a"-"z","A"-"Z","0"-"9"])*
+( ["á","é","í","ó","ú","Á","É","Í","Ó","Ú","ñ","Ñ","à","À","è","È","ì","Ì","ò","Ò","ù","Ù"] )
+( ["a"-"z","A"-"Z","0"-"9","á","é","í","ó","ú","Á","É","Í","Ó","Ú","ñ","Ñ","à","À","è","È","ì","Ì","ò","Ò","ù","Ù"] )*))>
+
+| <ERROR_CADENA: "\"" (["a"-"z", "A"-"Z","á","é","í","ó","ú","Á","É","Í","Ó","Ú","ñ","Ñ","à","À","è","È","ì","Ì","ò","Ò","ù","Ù", "?", "0"-"9", "_", "+", "-","*","/",";","(",")", "\t", "\n", "\r", "{", "}", "[", "]", "=", "<", ">", "!", ":", ",", ".", "$", "#", "@", "|", "&", "%", "^", " ", "'"])* ~["\""] | "\"">
+
+| <ERROR_COMILLA_SIMPLE:("'"(["a"-"z", "A"-"Z","á","é","í","ó","ú","Á","É","Í","Ó","Ú","ñ","Ñ","à","À","è","È","ì","Ì","ò","Ò","ù","Ù", "0"-"9", "_", "+", "-","*","/",";","(",")", "\n", "\r", "{", "}", "[", "]", "=", "<", ">", "!", ":", ",", ".", "$", "#", "@", "\"", "|", "&", "%", "^", " ", "?"]) ~["'"]) | ("'"(["a"-"z", "A"-"Z","á","é","í","ó","ú","Á","É","Í","Ó","Ú","ñ","Ñ", "0"-"9", "_", "+", "-","*","/",";","(",")", "\n", "\r", "{", "}", "[", "]", "=", "<", ">", "!", ":", ",", ".", "$", "#", "@", "\"", "|", "&", "%", "^", " ", "?"])? ~["'"])>
+   
+| <ERROR_COMILLA_SIMPLE_DOBLE_CARACTER:"'"(["a"-"z", "A"-"Z","á","é","í","ó","ú","Á","É","Í","Ó","Ú","ñ","Ñ","à","À","è","È","ì","Ì","ò","Ò","ù","Ù", "?", "0"-"9", "_", "+", "-","*","/",";","(",")", "\n", "\r", "{", "}", "[", "]", "=", "<", ">", "!", ":", ",", ".", "$", "#", "@", "\"", "|", "&", "%", "^", " "])(["a"-"z"] | ["A"-"Z"]| "à" |"é"|"ì"|"ó"|"ú"|"Á"|"É"|"Í"|"Ó"|"Ú"|"ñ"|"Ñ" | ["0"-"9"] | "~" | "$" | "|" | "\""| "%" | "&" | "/" | "?" | "^" | "\"" | "-" | "_" | " " | "" | "^" | " ")+ "'">
+  
+| <ERROR_COMILLA_SIMPLE_DOBLE_CARACTER_SIN_COMILLA:"'"(["a"-"z", "A"-"Z","á","é","í","ó","ú","Á","É","Í","Ó","Ú","ñ","Ñ","à","À","è","È","ì","Ì","ò","Ò","ù","Ù","?", "0"-"9", "_", "+", "-","*","/",";","(",")", "\n", "\r", "{", "}", "[", "]", "=", "<", ">", "!", ":", ",", ".", "$", "#", "@", "\"", "|", "&", "%", "^", " "])(["a"-"z", "A"-"Z","á","é","í","ó","ú","Á","É","Í","Ó","Ú","ñ","Ñ", "?", "0"-"9", "_", "+", "-","*","/",";","(",")", "\n", "\r", "{", "}", "[", "]", "=", "<", ">", "!", ":", ",", ".", "$", "#", "@", "\"", "|", "&", "%", "^", " "] )+ ~["'"]>
+
+| <ERROR_OPERADORES_INCORRECTOS: ((<Asignacion>)+(<NOT>)+)|<Igualdad>(<Asignacion>)+|<Mayor_Que><Asignacion>(<Asignacion>)+|<Menor_Igual_Que><Asignacion>(<Asignacion>)+|<Asignacion>(<Menor_Que>)+|<Asignacion>(<Mayor_Que>)+>
+
+| <ERROR_OPERADORES_ARITMETICOS_REPETIDOS: ("+++"("+")*)|("---"("-")*)|("**"("*")*)|("//"("/")*)|("%%"("%")*)>
+
+| <ERROR_IDENTIFICADOR_CON_GUION: 
+    ("$" | "@" | "#") 
+    (["a"-"z", "A"-"Z", "0"-"9"])* "_" 
+    (["a"-"z", "A"-"Z", "0"-"9", "_"])* >
+
+}

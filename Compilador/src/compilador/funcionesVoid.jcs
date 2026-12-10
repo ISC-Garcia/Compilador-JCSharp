@@ -1,0 +1,48 @@
+begin
+    ? --- TEST DE FUNCIONES VOID ---
+    ? El objetivo es probar que las funciones void
+    ? se pueden llamar, ejecutan efectos secundarios
+    ? (como print) y retornan correctamente sin
+    ? corromper RAX.
+    ?
+    ? Se añade un IF para evitar el inlining.
+    ? ---
+
+    void _imprimeSuma(int $a, int $b) {
+        int $res = $a + $b;
+        
+        if ($res > 0) {
+            print "  (Void 1 IF): Suma positiva: " >> $res;
+        } else {
+            print "  (Void 1 ELSE): Suma no positiva: " >> $res;
+        }
+        ? Retorno implicito
+    }
+
+    void _imprimeCheck(string $s) {
+        if ($s == "test") {
+            print "  (Void 2 IF): String es 'test'. Saliendo temprano.";
+            return; ? Test de retorno void explicito
+        }
+        
+        print "  (Void 2 ELSE): String no es 'test': " >> $s;
+    }
+
+
+
+    print "--- INICIO TEST VOID ---";
+    
+    print "Llamando a _imprimeSuma(10, 5)...";
+    _imprimeSuma(10, 5); ? Espera: (Void 1 IF): Suma positiva: 15
+
+    print "Llamando a _imprimeSuma(-10, 5)...";
+    _imprimeSuma(-10, 5); ? Espera: (Void 1 ELSE): Suma no positiva: -5
+
+    print "Llamando a _imprimeCheck('hola')...";
+    _imprimeCheck("hola"); ? Espera: (Void 2 ELSE): String no es 'test': hola
+
+    print "Llamando a _imprimeCheck('test')...";
+    _imprimeCheck("test"); ? Espera: (Void 2 IF): String es 'test'. Saliendo temprano.
+
+    print "--- FIN TEST VOID ---";
+end

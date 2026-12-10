@@ -1,0 +1,31 @@
+begin
+
+int @a =[0,0,0,0,0];
+
+for(int $i = 0; $i < 5; $i++){
+    print "Ingrese el número ">>($i+1)>>": ";
+    cin<<@a[$i];
+}
+
+for(int $k = 0; $k < 5; $k++){
+    println "a[">>$k>>"]: ">>@a[$k];
+}
+
+bool _esPalindromo(){
+    int $temp = 4;
+    for(int $l = 0; $l < 5; $l++){
+        if(@a[$l] != @a[$temp]){
+            return false;
+        }
+        $temp--;
+    }
+    return true;
+}
+bool $xdd = _esPalindromo();
+if($xdd){
+    println "El arreglo es palíndromo";
+}
+else{
+    println "No es palíndromo";
+}
+end

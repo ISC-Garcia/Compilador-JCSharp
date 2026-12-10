@@ -1,0 +1,19 @@
+begin
+
+int $altura=5;
+int $i=1;
+for($altura<6;$altura--){
+	for($espacios>0;$espacios--;){
+		int $num_espacios = $altura - i;
+        	int $espacios = " " * $num_espacios;
+		int $num_asteriscos = (i * 2) - 1;
+        	int $asteriscos = "*" * $num_asteriscos;
+        
+        print $espacios>>$asteriscos;
+		
+
+	}
+
+}
+
+end

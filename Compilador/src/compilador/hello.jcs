@@ -1,0 +1,84 @@
+begin
+    ? Caso 1: Asignación directa con constante
+    int $a = 5;
+
+    ? Caso 2: Operación entre constantes
+    int $b = 2 + 3;
+
+    ? Caso 3: Operación entre variable y constante
+    int $c = $a + 4;
+
+    ? Caso 4: Operación entre dos variables
+    int $d = $a + $b;
+
+    ? Caso 5: Expresión más compleja con jerarquía de operadores
+    int $e = ($a + 3) * 2;
+
+    ? Caso 6: Asignación usando otra variable
+    int $f = $b;
+
+    ? Caso 7: Expresión con varias operaciones
+    int $g = ($a + $b) * ($c - 2);
+
+    ? Caso 8: Reutilización de resultado previo
+    int $h = $g + $a;
+    int $i = $g + $a;  ? subexpresión común
+
+    ? Caso 9: Propagación de constantes
+    int $j = 5 + 3;
+    int $k = $j * 2;
+
+    ? Caso 10: Asignaciones redundantes (ya inicializadas correctamente)
+    int $l = 10;
+    int $m = $l;
+    $l = $m;  ? redundante, mismo valor intercambiado
+
+    ? Caso 11: Operaciones con identidad y nulas
+    int $n = $a + 0;
+    int $o = $b * 1;
+    int $p = $c * 0;
+    int $q = $d - 0;
+
+    ? Caso 12: Expresiones con booleanos
+    bool $r = true;
+    bool $s = false;
+    bool $t = $r && $s;
+
+    ? Caso 13: Operadores relacionales
+    bool $u = $a < $b;
+    bool $v = ($a + 3) >= $b;
+
+    ? Caso 14: Operadores lógicos
+    bool $w = !$u;
+
+    ? Caso 15: Variables float
+    float $f1 = 2.5 * 3.0;
+    float $f2 = $f1 / 2.0;
+
+    ? Caso 16: Variables char y string
+    char $ch = 'A';
+    string $msg = "Hola";
+    string $concat = $msg>>" Mundo";
+
+    ? Caso 17: Asignación encadenada (ambas inicializadas)
+    int $y = 5;
+    int $x = $y;  ? equivalente a $y = 5; $x = $y;
+
+    ? Caso 18: Asignación a sí misma
+    int $z = 8;
+    $z = $z;       ? innecesaria, debería optimizarse
+
+    ? Caso 19: Expresiones con subexpresiones comunes
+    int $t1 = ($a + $b) * 2;
+    int $t2 = ($a + $b) * 3; ? subexpresión común ($a + $b)
+
+    ? Caso 20: Uso de temporales (simulados)
+    int $temp1 = $a + 5;
+    int $temp2 = $temp1 * 3;
+    int $temp3 = $temp2 - 2;
+
+    ? Caso 21: Eliminación de código muerto (se reasigna antes de usarse)
+    int $aa = 2 + 3;
+    $aa = 10;   ? la primera asignación se puede eliminar
+
+end

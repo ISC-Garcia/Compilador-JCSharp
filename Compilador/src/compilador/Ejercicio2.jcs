@@ -1,0 +1,70 @@
+?Enunciado: Pide al usuario un número límite $limite (ej. 100).
+
+?Cuenta cuántos números Primos existen entre 1 y $limite.
+
+?Cuenta cuántos números de Fibonacci existen que sean menores a $limite.
+
+?Compara ambos contadores e imprime quién gana: "Hay mas Primos", "Hay mas Fibonacci" o "Empate".
+
+
+begin 
+
+int _ContarPrimos(int $l1){
+	int $cont=1;
+	int $primo=0;
+	while($cont<$l1+1){
+		int $divisores=0;
+		int $contInv=$l1;
+		while($contInv>0){
+			if($cont%$contInv==0){
+			$divisores++;
+			}
+			$contInv=$contInv-1;
+		}
+	if($divisores==2){
+	$primo=$primo+1;
+	}
+	$cont++;	
+	}
+	println "Totales primos: ">>$primo;
+	return $primo;
+}
+
+bool _Conteo(int $lim2,int $numAct){
+	int $a=0;
+	int $b=1;
+	int $temp=0;
+	while($a+$b<$lim2+1){
+			$temp=$a+$b;
+			$a=$b;
+			$b=$temp;
+		if($numAct==$temp){return true;}
+			
+	}
+	return false;
+	
+}
+
+
+int _Fibonacci(int $l2){
+	int $conteo=0;
+	int $i=0;
+	while($i<$l2-1){
+		if(_Conteo($l2,$i)){$conteo++;}
+	$i++;
+	}
+	println "Total fibonaccis: ">>$conteo;
+	return $conteo;
+}
+
+
+
+
+int $limite=0;
+println "Ingresa un numero limite: ";
+cin<<$limite;
+int $cant1=_ContarPrimos($limite);
+int $cant2=_Fibonacci($limite);
+if($cant1>$cant2){println "Hay mas numeros primos que fibonaccis.";}
+else{println "Hay mas numeros fibonaccis que primos.";}
+end

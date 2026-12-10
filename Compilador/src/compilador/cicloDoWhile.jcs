@@ -1,0 +1,23 @@
+begin
+    ? ------------------------------------------------------
+    ? CASOS DE PRUEBA PARA OPTIMIZACIÓN DE CICLO DO-WHILE
+    ? ------------------------------------------------------
+    int $i = 9;
+
+    ? Caso 1: Reducción de la Fuerza de Operaciones
+    ? Al igual que en el 'for', el cálculo de 'i * 4' en cada iteración puede
+    ? ser reemplazado por una suma simple, haciendo el ciclo más eficiente.
+    int @arr = [0,0,0,0,0,0,0,0,0,0];
+    do {
+        @arr[$i] = $i;
+        $i = $i - 1;
+    } while ($i > 0);
+
+    ? Caso 2: Condición Constante (Plegamiento)
+    ? La condición 'false' es constante. Un optimizador podría determinar
+    ? que el ciclo se ejecutará exactamente una vez y eliminar el salto
+    ? condicional final.
+    do {
+        print "Esto se ejecuta una sola vez.";
+    } while (false);
+end

@@ -1,0 +1,26 @@
+begin
+
+    bool _esDivisible(int $n, int $d){
+        if($n % $d==0){
+            return true;
+        }
+        return false;
+    }
+
+    int $numero = 0;
+    int $divisor = 0;
+
+    print "Ingrese un número: ";
+    cin<<$numero;
+
+    print "Ingrese otro número: ";
+    cin<<$divisor;
+
+    if(_esDivisible($numero,$divisor)){
+        print "Es divisible";
+    }
+    else{
+        print "No lo es";
+    }
+
+end

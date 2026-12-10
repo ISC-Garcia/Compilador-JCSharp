@@ -1,0 +1,17 @@
+begin
+
+print "Ingresa un número entero: ";
+int $a = 0;
+cin<<$a;
+
+if($a < 0){
+    print "Es negative";
+}
+if($a > 0){
+    print "Es positive";
+}
+if($a == 0){
+    print "Es 0";
+}
+
+end

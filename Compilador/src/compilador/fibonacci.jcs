@@ -1,0 +1,51 @@
+begin
+    ? -----------------------------------------------------------------
+    ? Función: _imprimirFibonacci
+    ? -----------------------------------------------------------------
+    void _imprimirFibonacci(int $n) {
+        if ($n <= 0) {
+            print "No hay números que mostrar.";
+            return;
+        }
+        float $a = 0.0;
+        float $b = 1.0;
+        string $sep = ", ";
+        string $resultado = "Secuencia Fibonacci: ";
+        ? Aqui nomas para el xd n = 1
+        if ($n == 1) {
+            string $temp1 = $resultado >> $a;
+            $resultado = $temp1;
+            print $resultado;
+            return;
+        }
+
+        ? Ahora para n >= 2 ---
+        string $tempA = $resultado >> $a;
+        $resultado = $tempA;
+        string $tempB = $resultado >> $sep;
+        $resultado = $tempB;
+        string $tempC = $resultado >> $b;
+        $resultado = $tempC;
+
+        int $i = 3;
+        for ($i=3; $i <= $n; $i++) { 
+            float $temp = $a + $b;
+            string $tempD = $resultado >> $sep;
+            $resultado = $tempD;
+            string $tempE = $resultado >> $temp;
+            $resultado = $tempE;
+            $a = $b;
+            $b = $temp;
+        }
+        print $resultado;
+    }
+    int $nnumeros = 0; 
+    print "--- Generador de Secuencia Fibonacci ---";
+    print "Introduzca cuántos números de la secuencia quiere generar: ";
+    cin<<$nnumeros;
+    if ($nnumeros < 0.0) {
+        print "Error: Por favor introduce un número no negativo.";
+    } else {
+        _imprimirFibonacci($nnumeros);
+    }
+end

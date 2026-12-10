@@ -1,0 +1,23 @@
+begin
+
+float @cal = [0.0,0.0,0.0,0.0,0.0];
+float $promedio = 0.0;
+bool $valido = true;
+for(int $i = 0; $i < 5; $i++){
+    print "Ingresa la calificación ">>($i+1)>>": ";
+    cin<<@cal[$i];
+    if(@cal[$i] >=0 && @cal[$i] <=100){
+        $promedio = $promedio+@cal[$i];
+    }
+    else{
+        print "La calificación ingresada no es válida";
+        $valido = false;
+        break;
+    }
+}
+
+if($valido){
+    println "El promedio es: ">>($promedio/5); 
+}
+
+end

@@ -1,0 +1,32 @@
+begin
+    ?Ordenamiento burbuja
+    bool $bandera=true;
+
+    int @datos=[2,8,10,1,7,6,4,5,3,9];
+
+
+    void _Ordenar(){
+
+        while($bandera!=false){	
+            int $cont=0;
+            $bandera=false;
+            while($cont<9){
+                
+                if(@datos[$cont]>@datos[$cont+1]){
+                    int $comodin=@datos[$cont];
+                    @datos[$cont]=@datos[$cont+1];
+                    @datos[$cont+1]=$comodin;
+                    $bandera=true;
+                }
+            $cont++;
+            }	
+        }
+    }
+    _Ordenar();
+    int $con=0;
+    while($con<10){
+        print @datos[$con];
+        $con++;
+    }
+
+end

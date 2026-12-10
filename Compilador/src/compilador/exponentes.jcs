@@ -1,0 +1,14 @@
+begin
+
+    int _potencia(int $numero, int $exponente){
+        int $i = 1;
+        int $resultado = 1;
+        for ($i = 1; $i <= $exponente; $i++){
+            $resultado = $resultado * $numero;
+        }
+        return $resultado;
+    }
+
+    print _potencia(4,2);
+
+end

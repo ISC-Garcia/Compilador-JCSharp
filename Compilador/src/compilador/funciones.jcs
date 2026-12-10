@@ -1,0 +1,83 @@
+begin
+
+    ? ###############################################################
+    ? ## DECLARACIÓN DE FUNCIONES PARA PRUEBAS
+    ? ###############################################################
+
+    ? -----------------------------------------------------------------
+    ? CASO 1: EXPANSIÓN EN LÍNEA (FUNCTION INLINING)
+    ? -----------------------------------------------------------------
+    int _suma(int $paramA, int $paramB) {
+        return $paramA + $paramB;
+    }
+
+    ? ---------------------------------------------------------------
+    ? ## FUNCIÓN VOID: DEMOSTRACIÓN DE OPTIMIZACIONES
+    ? ---------------------------------------------------------------
+    void _optimizationsVoid(int $param) {
+        
+        ? ---- Optimizaciones Aritméticas y de Constantes ----
+
+        ? 2. Plegado de Constantes (Constant Folding)
+        int $varA = (2 + 3) * 5 + 2;
+        
+        ? 3. Propagación de Constantes (Constant Propagation)
+        int #CONSTVAL = 10;
+        int $varB = #CONSTVAL + $varA;
+
+        ? 4. Propagación de Copias (Copy Propagation)
+        int $xcopy = $varB;
+        int $yresult = $xcopy * 2;
+
+        ? ---- Optimizaciones Algebraicas y de Reducción de Fuerza ----
+
+        ? 5. Simplificación Algebraica (Algebraic Simplification)
+        int $varC = $varB - $varB;
+        int $varD = $varA * 1;
+        
+        ? 6. Reducción de Fuerza (Strength Reduction)
+        int $varF = $param * 2;
+        
+        ? ---- Optimizaciones de Código Muerto ----
+        bool $condicionmuerta = false;
+        if ($condicionmuerta) {
+            print "Este codigo es inalcanzable";
+        }
+
+        int $variableInutil = 100;
+        $variableInutil = 200;
+    }
+
+    ? ---------------------------------------------------------------
+    ? ## FUNCIÓN CON RETORNO: OPTIMIZACIONES DE EXPRESIONES
+    ? ---------------------------------------------------------------
+    int _optimizationsWithValueReturn(int $p1, int $p2) {
+
+        ? 8. Eliminación de Subexpresiones Comunes
+        int $res1 = ($p1 * $p2) + 10;
+        int $res2 = ($p1 * $p2) - 5;
+        
+        return $res1;
+        
+        ? 9. Eliminación de Código Inalcanzable
+        print "Este codigo despues del return es inalcanzable y debe eliminarse.";
+    }
+
+    ? ###############################################################
+    ? ## EJECUCIÓN PRINCIPAL Y LLAMADAS
+    ? ###############################################################
+
+    print "Probando Function Inlining...";
+    int $resultadoinline = _suma(10, 5);
+    print "Resultado (deberia ser 15): " >> $resultadoinline;
+    
+    print "Llamando a la funcion void...";
+    _optimizationsVoid(5);
+    
+    print "Llamando a la funcion con retorno...";
+    int $valorretornado = _optimizationsWithValueReturn(15, 4);
+
+    print "El valor retornado y optimizado es: " >> $valorretornado;
+    print "Fin del programa de prueba.";
+
+end

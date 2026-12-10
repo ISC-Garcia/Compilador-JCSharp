@@ -1,0 +1,26 @@
+begin
+    ?Ordenamiento burbuja
+    bool $bandera=true;
+
+    int @datos=[2,8,10,1,7,6,4,5,3,9];
+
+
+    while($bandera!=false){	
+            int $cont=0;
+            $bandera=false;
+            while($cont<9){
+                
+                if(@datos[$cont]>@datos[$cont+1]){
+                    int $comodin=@datos[$cont + 1];
+                    @datos[$cont + 1]=@datos[$cont];
+                    @datos[$cont]=$comodin;
+                    $bandera=true;
+                }
+                $cont++;
+            }	
+        }
+    for(int $i = 0; $i < 10; $i++){
+        print @datos[$i]>>" ";
+    }
+
+end

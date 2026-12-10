@@ -1,0 +1,37 @@
+begin
+
+    int $binario = 0;
+    print "Ingrese un numero binario (solo 0s y 1s): ";
+    cin << $binario;
+
+    int _binarioADecimal(int $n) {
+        int $decimal = 0;
+        int $base = 1; 
+        int $temp = $n;
+
+        while($temp > 0) {
+            
+            int $ultimoDigito = $temp % 10;
+            
+            
+            $temp = $temp / 10;
+
+            
+            
+            $decimal = $decimal + ($ultimoDigito * $base);
+
+            
+            $base = $base * 2;
+        }
+        return $decimal;
+    }
+
+    if($binario < 0) {
+        print "Por favor ingrese un numero positivo.";
+    }
+    else {
+        
+        int $resultado = _binarioADecimal($binario);
+        print "El valor decimal es: " >> $resultado;
+    }
+end

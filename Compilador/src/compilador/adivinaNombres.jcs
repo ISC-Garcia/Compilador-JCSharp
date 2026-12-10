@@ -1,0 +1,16 @@
+begin
+
+    string $nombre = "";
+    string $apellidos = "";
+    print "-------------------------------";
+    print "-----ADIVINADOR DE NOMBRES-----";
+    print "-------------------------------";
+    print "";
+    print "Ingresa tus apellidos: ";
+    cin<<$apellidos;
+    print "Ingresa tus nombre: ";
+    cin<<$nombre;
+
+    print "Tu nombre completo es: ">>$nombre>>" ">>$apellidos;
+    print "";
+end

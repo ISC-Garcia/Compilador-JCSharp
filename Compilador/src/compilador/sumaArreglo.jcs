@@ -1,0 +1,33 @@
+begin
+
+float $num1=0.0;
+float $num2=0.0;
+int $cont=0;
+float @sumas=[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0];
+while($cont<10){
+print "Ingresa dos números: ";
+cin<<$num1;
+cin<<$num2;
+float $suma=0.0;
+$suma=$num1+$num2;
+@sumas[$cont]=$suma;
+$cont++;
+}
+$cont=0;
+while($cont<10){
+	if ($cont%2==0){
+	float $res1=$res1+@sumas[$cont];
+	}
+	else{
+	float $res2=$res2+@sumas[$cont];
+	}
+$cont++;
+}
+
+print "La suma de las posiciones pares del arreglo es: ">>$res1;
+
+print "La suma de las posiciones impares del arreglo es: ">>$res2;
+
+
+
+end

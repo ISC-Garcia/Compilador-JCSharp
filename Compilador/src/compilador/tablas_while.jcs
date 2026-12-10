@@ -1,0 +1,25 @@
+begin
+    print "--- Tablas de Multiplicar (con WHILE) ---";
+    
+    int $i = 1;
+    ? Bucle externo para la tabla (del 1 al 10)
+    while ($i <= 10)
+    {
+        print "--- Tabla del " >> $i >> " ---";
+        
+        int $j = 1;
+        ? Bucle interno para el multiplicador (del 1 al 10)
+        while ($j <= 10)
+        {
+            int $resultado = $i * $j;
+            print $i >> " x " >> $j >> " = " >> $resultado;
+            
+            $j = $j + 1; ? Incremento manual de $j
+        }
+        
+        print ""; ? Imprime un salto de linea
+        $i = $i + 1; ? Incremento manual de $i
+    }
+    
+    print "--- Fin del programa WHILE ---";
+end

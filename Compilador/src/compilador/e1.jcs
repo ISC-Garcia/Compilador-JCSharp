@@ -1,0 +1,16 @@
+begin
+
+int @arr = [0,0,0,0,0];
+
+for(int $i = 0; $i < 5; $i++){
+
+    print "Ingrese el número ">>($i+1)>>": ";
+    cin<<@arr[$i];
+}
+
+println "Arreglo invertido";
+for(int $j = 4; $j >= 0; $j--){
+    println @arr[$j];
+}
+
+end

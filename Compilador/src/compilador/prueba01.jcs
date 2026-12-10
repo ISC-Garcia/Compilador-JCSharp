@@ -1,0 +1,28 @@
+begin
+int $a=0;
+char $b='';
+string $c="";
+float $d=0.0;
+bool $e=false;
+
+print "Ingresa un numero:";
+cin<<$a;
+print "El numero entero que ingresaste fué:">>$a;
+
+print "Ingresa un caracter:";
+cin<<$b;
+print "El caracter que ingresaste fué:">>$b;
+
+print "Ingresa una cadena:";
+cin<<$c;
+print "La cadena que ingresaste fué:">>$c;
+
+print "Ingresa un numero decimal:";
+cin<<$d;
+print "El numero decimal que ingresaste fué:">>$d;
+
+print "Ingresa un dato booleano:";
+cin<<$e;
+print "El dato que ingresaste fué:">>$e;
+
+end

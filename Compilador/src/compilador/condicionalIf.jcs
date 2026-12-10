@@ -1,0 +1,32 @@
+begin
+    ? -----------------------------------------------------------------
+    ? CASOS DE PRUEBA PARA OPTIMIZACIÓN DE CONDICIONALES (IF)
+    ? -----------------------------------------------------------------
+    int $i = 0;
+
+    ? Caso 1: Eliminación de Rama Muerta (if con constante 'true')
+    ? Optimización de Flujo de Control. El optimizador ve que la condición
+    ? siempre es verdadera y elimina por completo la rama 'else' y el salto condicional.
+    if (true) {
+        print "Rama IF alcanzable.";
+    } else {
+        ? Este bloque es código muerto (dead code) y debe ser eliminado.
+        print "Rama ELSE inalcanzable.";
+    }
+
+    ? Caso 2: Eliminación de Rama Muerta (if con constante 'false')
+    ? El optimizador debe eliminar la rama 'if' y ejecutar solo la rama 'else'.
+    if (false) {
+        ? Este bloque es código muerto.
+        print "Rama IF inalcanzable.";
+    } else {
+        print "Rama ELSE siempre se ejecuta.";
+    }
+    
+    ? Caso 3: Plegamiento de Condición Constante
+    ? La expresión '10 > 5' se evalúa a 'true' en tiempo de compilación,
+    ? convirtiendo este caso en el 'Caso 1'.
+    if (10 > 5) {
+        print "Condición plegada a true.";
+    }
+end

@@ -1,0 +1,28 @@
+begin
+    ? ------------------------------------------------------
+    ? CASOS DE PRUEBA PARA OPTIMIZACIÓN DE CICLO WHILE
+    ? ------------------------------------------------------
+    bool $condicion = true;
+    int $invariante = 10 + 20;
+
+    ? Caso 1: Código Muerto después de 'break' (Dead Code Elimination)
+    ? La sentencia 'break' genera un salto incondicional (goto) a la etiqueta
+    ? de fin de ciclo. Cualquier instrucción entre el 'break' y el final del
+    ? bloque es inalcanzable y el optimizador debe eliminarla.
+    while ($condicion) {
+        print "Dentro del while.";
+        break; ? Genera: goto L_FIN;
+        ? La siguiente tripleta es código muerto y debe ser eliminada.
+        print "Esto es código inalcanzable.";
+    }
+
+    ? Caso 2: Extracción de Código Invariante de Ciclo
+    ? Similar al 'for', la variable '$invariante' se usa dentro del ciclo pero
+    ? su valor no cambia. Un buen optimizador movería su cálculo fuera del
+    ? ciclo si la declaración estuviera adentro. En este caso, ya está afuera.
+    int $i = 0;
+    while ($i < 2) {
+        int $resultado = $invariante * 2;
+        $i = $i + 1;
+    }
+end

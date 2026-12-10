@@ -1,0 +1,32 @@
+begin
+    string $a = "";
+    int $b = 0;
+    float $c = 0.0;
+    char $d = 'd';
+    bool $e = true;
+    
+
+    print "-------------------------------------";
+    print "Programa adivinador de tipos";
+    print "-------------------------------------";
+    print "Piensa en una palabra e ingresala, intentare adivinarla: ";
+    cin<<$a;
+    print "La palabra en la que pensaste fue: ">>$a;
+    print "-------------------------------------";
+    print "Piensa en un numero entero e ingresalo, intentare adivinarlo: ";
+    cin<<$b;
+    print "El numero entero en el que pensaste fue: ">>$b;
+    print "-------------------------------------";
+    print "Piensa en un numero flotante e ingresalo, intentare adivinarlo: ";
+    cin<<$c;
+    print "El numero flotante en el que pensaste fue: ">>$c;
+    print "-------------------------------------";
+    print "Piensa en una letra e ingresala, intentare adivinarla: ";
+    cin<<$d;
+    print "La letra en la que pensaste fue: ">>$d;
+    print "-------------------------------------";
+    print "Piensa en un valor booleano e ingresalo, intentare adivinarlo: ";
+    cin<<$e;
+    print "El valor booleano en el que pensaste fue: ">>$e;
+    print "-------------------------------------";
+end

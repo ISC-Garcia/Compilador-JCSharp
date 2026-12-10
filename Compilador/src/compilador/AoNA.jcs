@@ -1,0 +1,19 @@
+begin
+
+    print "Ingresa una calificación del 0 al 100: ";
+    int $a = 0;
+    cin<<$a;
+
+    if($a < 0 || $a > 100){
+        print "La calificación es inválida xddd";
+    }
+    else{
+        if($a >= 70){
+            print "Acreditado";
+        }
+        else{
+            print "No Acreditado";
+        }
+    }
+
+end

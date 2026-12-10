@@ -1,0 +1,39 @@
+begin
+    ? --- Programa para probar los límites de arreglos en runtime ---
+
+    ? 1. Declaramos los arreglos
+    int @arr1 = [10, 20, 30];             ? Tamaño 3. Índices válidos: 0, 1, 2
+    int @arr2 = [[100, 200], [300, 400]]; ? Tamaño 2x2. Índices válidos: [0][0] a [1][1]
+    int $idx = 0;
+    int $valor = 0;
+
+    ? --- Prueba de Arreglo Unidimensional (1D) ---
+    print "--- Prueba de Arreglo Unidimensional ---";
+    print "Arreglo @arr1 tiene 3 elementos (Indices validos: 0, 1, 2).";
+    print "Por favor, introduce un indice para leer @arr1 (prueba con 5 o -1 para causar el error):";
+    
+    cin << $idx; ? *** CORREGIDO: Se usa << en lugar de >> *** 
+    
+    print "Intentando leer @arr1[$idx]...";
+    ? Esta línea generará: CHECK_BOUNDS($idx, "2") y luego la lectura.
+    $valor = @arr1[$idx]; ?
+    print "Lectura de @arr1 exitosa. Valor = ";
+    print $valor;
+
+
+    ? --- Prueba de Arreglo Bidimensional (2D) ---
+    print "--- Prueba de Arreglo Bidimensional ---";
+    print "Arreglo @arr2 es 2x2 (Indices de fila validos: 0, 1).";
+    print "Por favor, introduce un indice de FILA para leer @arr2 (prueba con 2 o -1 para causar el error):";
+    
+    cin << $idx; ? *** CORREGIDO: Se usa << en lugar de >> *** 
+    
+    print "Intentando leer @arr2[$idx][0]...";
+    ? Esta línea generará: CHECK_BOUNDS($idx, "1") y CHECK_BOUNDS("0", "1")
+    $valor = @arr2[$idx][0]; ?
+    print "Lectura de @arr2 exitosa. Valor = ";
+    print $valor;
+    
+    print "--- Prueba completada ---";
+
+end

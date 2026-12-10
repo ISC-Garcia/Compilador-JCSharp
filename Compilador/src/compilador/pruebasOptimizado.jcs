@@ -1,0 +1,79 @@
+begin
+    ? =================================================================
+    ? EJEMPLO COMPLETO PARA PROBAR TODAS LAS OPTIMIZACIONES
+    ? =================================================================
+
+    ? -----------------------------------------------------------------
+    ? 1. PLEGAMIENTO DE CONSTANTES Y SIMPLIFICACIÓN ALGEBRAICA
+    ? -----------------------------------------------------------------
+    ? El optimizador calculará estas operaciones en tiempo de compilación.
+    
+    int $a = 5 * 10;                ? Se optimizará a: =, $a, 50
+    cin<<$a;
+    $a = $a + 5 * 10;                ? Se optimizará a: =, $a, 50
+    float $piDoble = 3.14 * 2.0;   ? Se optimizará a: =, $piDoble, 6.28
+    bool $verdad = true && true;    ? Se optimizará a: =, $verdad, true
+    print $a;
+    
+    ? El optimizador simplificará las operaciones con elementos neutros.
+    int $b = $a + 0;                ? Se optimizará a: =, $b, $a (o directamente 50)
+    float $f = $piDoble * 1.0;     ? Se optimizará a: =, $f, $piDoble (o 6.28)
+
+    ? Código muerto: Esta variable se declara pero nunca se usa, por lo que será eliminada.
+    int $variableInutil = 100;
+
+    ? -----------------------------------------------------------------
+    ? 2. OPTIMIZACIÓN DE CONDICIONALES (ELIMINACIÓN DE CÓDIGO MUERTO)
+    ? -----------------------------------------------------------------
+    ? La condición es una constante 'true', por lo que el bloque 'else' es código muerto y se eliminará.
+    if (true) {
+        print "Bloque IF de un condicional TRUE.";
+    } else {
+        print "Este bloque ELSE es inalcanzable y sera eliminado.";
+    }
+
+    ? La expresión '50 < 20' se evalúa a 'false', por lo que el bloque 'if' es código muerto y se eliminará.
+    if (50 < 20) {
+        print "Este bloque IF es inalcanzable y tambien sera eliminado.";
+    } else {
+        print "Bloque ELSE de un condicional FALSE.";
+    }
+
+    ? -----------------------------------------------------------------
+    ? 3. PROPAGACIÓN DE COPIAS Y ELIMINACIÓN DE AUTOASIGNACIÓN
+    ? -----------------------------------------------------------------
+    string #ORIGEN = "Valor Original";
+    string $copiaStr = #ORIGEN;  ? Propagación de Copias: $copiaStr será reemplazado por "Valor Original".
+    $copiaStr = $copiaStr;      ? Auto-asignación inútil: Esta línea se eliminará por completo.
+    print $copiaStr;             ? Se optimizará a: PRINT, "Valor Original"
+
+    ? -----------------------------------------------------------------
+    ? 4. ELIMINACIÓN DE SUBEXPRESIONES COMUNES
+    ? -----------------------------------------------------------------
+    ? La expresión '$a * 2' se calcula dos veces. El optimizador reutilizará el primer resultado.
+    int $calculo1 = $a * 2;
+    int $calculo2 = $a * 2;  ? Se optimizará para usar el resultado de la primera operación.
+    print $calculo2;
+
+    ? -----------------------------------------------------------------
+    ? 5. OPTIMIZACIÓN DE ACCESOS A ARREGLO (FUSIÓN DE DIRECCIÓN)
+    ? -----------------------------------------------------------------
+    ? La inicialización y asignación generarán cálculos de dirección intermedios.
+    ? El optimizador los fusionará en una sola expresión *(@nombre+offset).
+    
+    int @arrEnteros = [10, 20, 30];
+    @arrEnteros[1] = 999; ? Se optimizará a: =, *(@arrEnteros+4), 999
+
+    ? -----------------------------------------------------------------
+    ? 6. PROPAGACIÓN DE VALORES TEMPORALES (ELIMINACIÓN DE t1, t2...)
+    ? -----------------------------------------------------------------
+    ? Tu compilador genera temporales para @arrEnteros[0] y @arrEnteros[1].
+    ? El optimizador los eliminará y usará los valores directamente en la instrucción CONCAT y PRINT.
+    ? El resultado final debería ser una sola línea de CONCAT y PRINT con los accesos directos.
+    
+    print "Valores del arreglo: " >> @arrEnteros[0] >> ", " >> @arrEnteros[1];
+    
+    ? Aquí, la temporal de @arrEnteros[0] se propagará directamente a la operación de suma.
+    int $resultadoSuma = 100 + @arrEnteros[0];
+    print $resultadoSuma;
+end

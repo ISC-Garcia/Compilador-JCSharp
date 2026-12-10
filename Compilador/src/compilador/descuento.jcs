@@ -1,0 +1,15 @@
+begin
+
+    print "Ingresa el total a pagar: ";
+    float $a = 0.0;
+    cin<<$a;
+
+    if($a >= 1000){
+        float $descuento = $a * 0.1;
+        print "Total a pagar con descuento: ">>($a-$descuento);
+    }
+    else{
+        print "Total a pagar normal: ">>$a;
+    }
+
+end

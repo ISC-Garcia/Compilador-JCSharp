@@ -1,0 +1,13 @@
+begin
+
+    int @arreglo = [1,2,3,4,5];
+
+    int $i = 4;
+
+    print "Arreglo invertido";
+    for ($i=4; $i >= 0; $i--) { 
+        print @arreglo[$i];
+    }
+
+
+end

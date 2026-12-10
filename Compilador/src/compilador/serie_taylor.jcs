@@ -1,0 +1,26 @@
+begin
+
+    float $x = 0.0;
+    
+    float $resultado = 1.0; 
+    
+    float $potencia = 1.0;
+    float $factorial = 1.0;
+    
+    float $i = 1.0;
+    float $n = 4.0;
+
+    print "Ingrese un valor para x: ";
+    cin<<$x;
+    println $resultado;
+    for($i=1.0; $i<$n; $i+=1.0) {
+        $potencia = $potencia * $x; 
+        $factorial = $factorial * $i;
+        $resultado = $resultado + ($potencia / $factorial);
+        println $resultado;
+        
+    }
+
+    ?print "El resultado es: " >> $resultado>>endln;
+
+end

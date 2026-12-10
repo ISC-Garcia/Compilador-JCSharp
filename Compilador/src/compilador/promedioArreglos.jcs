@@ -1,0 +1,17 @@
+begin
+
+float @calificaciones = [100.0,99.0,94.0,100.0,100.0,100.0];
+
+float $promedio = 0.0;
+
+int $i = 0;
+
+for ($i = 0; $i < 6; $i++){
+    $promedio= $promedio + @calificaciones[$i];
+}
+
+$promedio = $promedio / 6.0;
+
+print "Promedio: ">>$promedio;
+
+end

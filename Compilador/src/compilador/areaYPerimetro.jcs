@@ -1,0 +1,22 @@
+begin
+
+int $ancho = 0;
+int $altura = 0;
+int $area = 0;
+int $perimetro = 0;
+
+print "Ingresa el ancho: ";
+cin<<$ancho;
+
+print "Ingresa la altura: ";
+cin<<$altura;
+
+$perimetro = (2*$ancho)+(2*$altura);
+
+$area = $ancho * $altura;
+
+
+print "El perímetro es: ">>$perimetro;
+print "El área es: ">>$area;
+
+end

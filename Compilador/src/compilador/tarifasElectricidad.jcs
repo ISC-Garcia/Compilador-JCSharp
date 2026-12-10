@@ -1,0 +1,45 @@
+begin
+    print "Calcular tarifas eléctricas, pero bien no como CFE";
+    print "PD: CFE debería ser privada";
+    print "Ingrese tipo de usuario de consumo: ";
+    int $a = 0;
+    cin<<$a;
+    float $costoKw = 0.0;
+    float $consumo = 0.0;
+    float $total = 0.0;
+    switch($a){
+        case 1{
+            print "Usuario doméstico";
+            $costoKw = 0.8;
+            print "Ingresa tu consumo en Kw: ";
+            cin<<$consumo;
+            $total = $costoKw*$consumo;
+            if($consumo >=500){
+                $total = $total+($total*0.1);
+            }
+            print "Total a pagar: ">>$total;
+        }
+        case 2{
+            print "Usuario comercial";
+            $costoKw = 1.2;
+            print "Ingresa tu consumo en Kw: ";
+            cin<<$consumo;
+            $total = $costoKw*$consumo;
+            if($consumo >=500){
+                $total = $total+($total*0.1);
+            }
+            print "Total a pagar: ">>$total;
+        }
+        case 3{
+            print "Usuario industrial";
+            $costoKw = 2.0;
+            print "Ingresa tu consumo en Kw: ";
+            cin<<$consumo;
+            $total = $costoKw*$consumo;
+            if($consumo >=500){
+                $total = $total+($total*0.1);
+            }
+            print "Total a pagar: ">>$total;
+        }
+    }
+end

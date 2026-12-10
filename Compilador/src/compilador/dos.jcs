@@ -1,0 +1,96 @@
+begin
+    ? Pide al usuario un numero $n (cantidad de terminos).
+    ? Debes generar los primeros $n numeros de la serie fibonacci
+    ? A medida que los generas, verifica si cada numero es primo.
+    ? Tu objetivo es encontrar e imprimir cual es el mayor numero
+    ? primo que tambien pertenece a la serie fibonacii dentro
+    ? de esos primeros $n terminos.
+    string $primis = "Los numeros primos de la serie fibonacii generada son: ">>endln;
+    int $max = 0;
+    
+    void _isPositivo(int $pos){
+        if($pos <= 0){
+            println "--------------------------------------------------------";
+            println "Querido usuario, por favor ingrese un numero positivo...";
+            println "--------------------------------------------------------";
+        }
+    }
+
+    bool _isPrimis(int $num){
+        if ($num <= 1) { return false; }
+        int $cont = 0;
+        int $f = 1;
+        while($f <= $num){
+            if(($num % $f) == 0){$cont++;}
+            $f++;
+        }
+        if($cont == 2){$primis = $primis>>$num>>" "; return true;}
+        return false;
+    }
+
+    void _mayor(int $num2){
+        if($num2 > $max){$max = $num2;}
+    }
+
+    ? -----------------------------------------------------------------
+    ? Función: _imprimirFibonacci
+    ? -----------------------------------------------------------------
+    void _printFibonacci(int $numero) {
+        if ($numero <= 0) {
+            print "Sin numeros";
+            return;
+        }
+
+        int $a = 0;
+        int $b = 1;
+        string $separador = ", ";
+        
+        ? Inicializo un string con el primer termino directamente
+        string $resultado = "Serie Fibonacci: " >> $a;
+
+        if ($numero == 1) {
+            print $resultado;
+            return;
+        }
+
+        if ($numero == 2) {
+            print $b;
+            return;
+        }
+
+        ? Concateno el segundo termino directamente
+        $resultado = $resultado >> $separador >> $b;
+
+        
+        for (int $i = 3; $i <= $numero; $i++) { 
+            int $siguiente = $a + $b;
+            $resultado = $resultado >> $separador >> $siguiente;
+            
+            if(_isPrimis($siguiente) == true){
+                _mayor($siguiente);
+            }
+
+            $a = $b;
+            $b = $siguiente;
+        }
+
+        println $resultado;
+        if($numero > 3){
+            println $primis;
+            println "El numero mayor de los numeros primos en la serie fibonacii es: ">>$max;
+        }else{
+            println "No se encontraron numero primos, por lo tanto tampoco hay un primo mayor que otro.";
+        }
+        
+    }
+
+    int $n = 0;
+    do{
+        print "Querido usuario, por favor ingrese la cantidad N de numeros que va a ingresar: ";
+        cin<<$n;
+        _isPositivo($n);
+    }while($n <= 0);
+    _printFibonacci($n);
+    
+
+end

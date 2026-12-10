@@ -1,0 +1,48 @@
+begin
+    print "MENÚ DE CAFETERÍA";
+    print "1. Café";
+    print "2. Té";
+    print "3. Chocolate";
+    print "4. Salir";
+    print "Seleccione una opción del menú: ";
+    int $a = 0;
+    cin<<$a;
+    float $total = 0.0;
+    float #DESCUENTO = 0.15;
+    float $unidades = 0.0;
+    switch($a){
+        case 1{
+            print "Ingresa cantidad de unidades: ";
+            cin<<$unidades;
+            $total = $unidades * 25.0;
+            if($total >=100){
+                $total = $total-($total*#DESCUENTO);
+            }
+            print "Total a pagar: ">>$total;
+        }
+        case 2{
+            print "Ingresa cantidad de unidades: ";
+            cin<<$unidades;
+            $total = $unidades * 20.0;
+            if($total >=100){
+                $total = $total-($total*#DESCUENTO);
+            }
+            print "Total a pagar: ">>$total;
+        }
+        case 3{
+            print "Ingresa cantidad de unidades: ";
+            cin<<$unidades;
+            $total = $unidades * 30.0;
+            if($total >=100){
+                $total = $total-($total*#DESCUENTO);
+            }
+            print "Total a pagar: ">>$total;
+        }
+        case 4{
+            print "Gracias por participar XD";
+        }
+    }
+    if($a < 1 || $a > 4){
+        print "Opción inválida";
+    }
+end

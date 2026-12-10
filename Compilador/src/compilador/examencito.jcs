@@ -1,0 +1,26 @@
+begin
+    
+    ?Programa que lea dos numeros de teclado y me diga
+    ?cual es el mayor cual es el menor y si son iguales
+    int $a = 0;
+    int $b =0;
+
+    println "Dame numero 1: ";
+    cin<<$a;
+
+    println "Dame numero 2: ";
+    cin<<$b;
+
+    if($a > $b){
+        println "El numero mayor es: ">>$a;
+    }
+    if($a < $b){
+        println "El numero mayor es: ">>$b;
+    }
+
+    if($a == $b){
+        println "Los numeros son iguales: ">>$a;
+    }
+    
+
+end

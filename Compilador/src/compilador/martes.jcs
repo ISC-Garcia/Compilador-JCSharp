@@ -1,0 +1,27 @@
+begin
+
+    int @tablero = [[0, 0, 0], [0, 0, 0], [0, 0, 0]];
+
+    void _colocarValor(int $fila, int $col, int $valor){
+        @tablero[$fila][$col] = $valor;
+    }
+
+    int $f = 0;
+    int $c = 0;
+    int $v = 0;
+    print "Ingresa una fila (máximo 2): ";
+    cin<<$f;
+
+    print "Ingresa una columna (máximo 2): ";
+    cin<<$c;
+    if(($f<0 || $f>2) || ($c<0 || $c>2)){
+        print "El valor mínimo de [fila][columna] es 0 y máximo 2";
+    }
+    else{
+        print "Ingrese un valor: ";
+        cin<<$v;
+        _colocarValor($f, $c, $v);
+        print @tablero[$f][$c];
+    }
+
+end

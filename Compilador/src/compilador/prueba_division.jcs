@@ -1,0 +1,32 @@
+begin
+
+    ? 1. Declaraciones (DEBEN ser inicializadas según tu parser)
+    int $numeroLeido = 0;
+    int $divisor = 0;
+    int $resultado = 0;
+
+    ? 2. Usar 'print', 'cin' y ';'
+    print "--- Prueba de Division por Cero ---";
+    print "Escribe cualquier numero (sera el dividendo): ";
+    cin << $numeroLeido;
+
+    $divisor = 0; ? Asignación simple (esto lo maneja 'cambiarValorVariable')
+
+    print ""; ? Salto de línea
+    print "Intentando dividir ";
+    print $numeroLeido;
+    print " por ";
+    print $divisor;
+    print "...";
+    print ""; ? Salto de línea
+    
+    ? 3. Esta línea será analizada correctamente por tu parser
+    $resultado = $numeroLeido / $divisor; 
+
+    ? El programa no debería llegar aquí gracias a tu GeneradorASM
+    print "--- ¡ERROR DE COMPILADOR! ---";
+    print "Si ves este mensaje, la verificacion de division por cero FALLO.";
+    print "Resultado (inesperado): ";
+    print $resultado;
+
+end

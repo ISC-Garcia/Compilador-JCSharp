@@ -1,0 +1,89 @@
+begin
+    ? Variables y constantes base para los casos
+    int $i = 0;
+    int $j = 1;
+    int #constEntera = 5;
+    float #constFlotante = 3.14;
+    char #constChar = 'X';
+    string #constTexto = "Base";
+
+    ? Caso 1: Eliminación de arreglo no usado
+    int @arreglo1 = [1, 2, 3];
+
+    ? Caso 2: Inicialización constante
+    int @arreglo2 = [0, 0, 0, 0];
+
+    ? Caso 3: Arreglo inmutable (no modificado después de declararse)
+    float @arreglo3 = [1.1, 2.2, 3.3];
+
+    ? Caso 4: Propagación de valores conocidos (una dimensión)
+    int @arreglo4 = [10, 20, 30];
+    int $valor1 = @arreglo4[1];
+
+    ? Caso 5: Propagación de valores conocidos (bidimensional)
+    int @arreglo5 = [[1, 2], [3, 4]];
+    int $valor2 = @arreglo5[0][1];
+
+    ? Caso 6: Accesos redundantes (una dimensión)
+    int $valor3 = @arreglo4[0];
+    int $valor4 = @arreglo4[0];
+
+    ? Caso 7: Accesos redundantes (bidimensional)
+    int $valor5 = @arreglo5[$i][$j];
+    int $valor6 = @arreglo5[$i][$j];
+
+    ? Caso 8: Copia entre arreglos del mismo tipo (una dimensión)
+    int @arreglo6 = [1, 2, 3];
+    int @arreglo7 = [0, 0, 0];
+    @arreglo7[$i] = @arreglo6[$i];
+
+    ? Caso 9: Copia entre arreglos del mismo tipo (bidimensional)
+    int @arreglo8 = [[1, 2], [3, 4]];
+    int @arreglo9 = [[0, 0], [0, 0]];
+    @arreglo9[$i][$j] = @arreglo8[$i][$j];
+
+    ? Caso 10: Asignaciones redundantes (una dimensión)
+    int @arreglo10 = [5, 10, 15];
+    @arreglo10[1] = 10;
+    @arreglo10[1] = 10;
+
+    ? Caso 11: Asignaciones redundantes (bidimensional)
+    int @arreglo11 = [[7, 8], [9, 10]];
+    @arreglo11[0][1] = 8;
+    @arreglo11[0][1] = 8;
+
+    
+
+    ? Caso 13: Copia o acceso simétrico innecesario (una dimensión)
+    int @arreglo13 = [4, 5, 6];
+    @arreglo13[$i] = @arreglo13[$i];
+
+    ? Caso 14: Copia o acceso simétrico innecesario (bidimensional)
+    int @arreglo14 = [[1, 2], [3, 4]];
+    @arreglo14[$i][$j] = @arreglo14[$i][$j];
+
+    ? Caso 15: Subarreglos idénticos (duplicación innecesaria)
+    int @arreglo15 = [1, 2, 3];
+    int @arreglo16 = [1, 2, 3];
+
+    ? Caso 16: Lectura repetida sin modificación
+    int @arreglo17 = [9, 8, 7];
+    int $valor8 = @arreglo17[$i];
+    int $valor9 = @arreglo17[$i];
+    int $valor10 = @arreglo17[$i];
+
+    ? Caso 17: Arreglo con elementos constantes iguales
+    int @arreglo18 = [1, 1, 1, 1];
+
+    ? Caso 18: Arreglo flotante con valores negativos conocidos
+    float @arreglo19 = [-1.1, -2.2, -3.3];
+
+    ? Caso 19: Arreglo con caracteres constantes
+    char @arreglo20 = ['A', 'B', 'C'];
+
+    ? Caso 20: Arreglo string (una dimensión)
+    string @arreglo21 = ["Ana", "Luis", "Mia"];
+
+    ? Caso 21: Arreglo string (bidimensional)
+    string @arreglo22 = [["A", "B"], ["C", "D"]];
+end

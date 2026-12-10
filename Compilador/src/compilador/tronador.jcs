@@ -1,0 +1,220 @@
+begin
+
+  ? --- Funciones ---
+
+  ? Función compleja con optimizaciones internas (plegamiento, código muerto)
+  int _calculoComplejoInt(int $a, int $b) {
+    int $temp1 = $a * 2;
+    int $temp2 = $b + 5;
+    int $temp3 = $temp1 / 1; ? División por 1 (simplificable)
+    int $resultadoParcial = $temp3 - $temp2;
+    int $codigoMuerto = 100 * 2; ? Plegamiento y DCE
+    $codigoMuerto = $codigoMuerto + 50; ? DCE
+    bool $condicionConstante = true && (5 > 3); ? Plegamiento booleano
+    if ($condicionConstante) {
+      $resultadoParcial = $resultadoParcial + 10;
+    } else {
+      print "Esto es inalcanzable"; ? UCE
+    }
+    return $resultadoParcial;
+  }
+
+  ? Función simple con flotantes
+  float _calculoFlotante(float $x, float $y) {
+    return ($x + $y) * 2.0;
+  }
+
+  ? Función con booleanos
+  bool _esMayor(int $num1, int $num2) {
+    return $num1 > $num2;
+  }
+
+  ? Función que retorna char
+  char _obtenerInicial() {
+    char $letra = 'J';
+    return $letra;
+  }
+
+  ? Función de concatenación (usa >>)
+  string _formatearNombre(string $nombre, string $apellido) {
+    return "Nombre completo: ">>$nombre>>" ">>$apellido;
+  }
+
+  ? Función void completamente inútil (debería eliminarse la llamada)
+  void _funcionVoidInutil(int $param) {
+    int $varLocal = $param * 2;
+    $varLocal = $varLocal + (5 - 5); ? Plegamiento a 0
+    bool $siempreFalso = false;
+    if ($siempreFalso) {
+      print "Inalcanzable"; ? UCE
+    }
+    ? No hay return ni efectos secundarios
+  }
+
+  ? Función void con efecto secundario (NO debe eliminarse la llamada)
+  void _saludarUsuario(string $usuario) {
+    print "Hola, " >> $usuario >> "!";
+  }
+
+  ? Función con código inaccesible después de return
+  int _funcionConReturnTemprano(int $val) {
+    if ($val < 0) {
+      return 0;
+      print "Esto no se imprime"; ? UCE
+    }
+    int $resultado = $val * 10;
+    return $resultado;
+    $resultado = $resultado + 1; ? Código muerto después de return
+  }
+
+  ? --- Constantes ---
+  float #PI = 3.1416;
+  string #MENSAJEBIENVENIDA = "--- Inicio del Programa de Pruebas ---";
+  int #LIMITE = 100;
+
+  ? --- Variables Globales ---
+  int $contadorGlobal = 0;
+  float $totalGlobal = 0.0;
+  string $usuarioActual = "Invitado";
+  char $letraGlobal = '?';
+  bool $flagGlobal = false;
+
+  ? --- Arreglos ---
+  int @puntajes = [10, 20, 30, 40, 50];
+  string @nombres = [["Ana", "Luis", "Paz"], ["Sol", "Leo", "Mar"]];
+
+  ? --- Inicio del Código Principal ---
+
+  print #MENSAJEBIENVENIDA;
+
+  ? --- Pruebas de Plegamiento de Constantes y Propagación ---
+  print "--- Plegamiento y Propagación ---";
+  int $calc1 = 5 * (10 + 2) / 3; ? Debería plegarse a 20
+  print "Calculo 1 (esperado 20): " >> $calc1;
+
+  int $varProp1 = 50;
+  int $varProp2 = $varProp1; ? Propagación
+  int $varProp3 = $varProp2 + #LIMITE; ? Propagación y uso de constante
+  print "Calculo propagacion (esperado 150): " >> $varProp3;
+
+  ? --- Pruebas de Código Muerto ---
+  print "--- Código Muerto ---";
+  int $variableMuerta = 123;
+  $variableMuerta = 456; ? La primera asignación es muerta
+  bool $condicionMuerta = false;
+  int $resultadoCondMuerta = 0;
+  if ($condicionMuerta) {
+    $resultadoCondMuerta = 1; ? Este bloque es código muerto
+    print "Nunca verás esto";
+  } else {
+    $resultadoCondMuerta = 2;
+  }
+  print "Resultado Condicion Muerta (esperado 2): " >> $resultadoCondMuerta;
+
+  ? --- Llamadas a Funciones (Inlining y Eliminación) ---
+  print "--- Llamadas a Funciones ---";
+  int $resInt = _calculoComplejoInt(10, 5); ? Debería hacer inlining y calcular: (10*2/1 - (5+5)) + 10 = (20 - 10) + 10 = 20
+  print "Resultado _calculoComplejoInt (esperado 20): " >> $resInt;
+
+  _funcionVoidInutil(999); ? Debería eliminarse esta llamada
+
+  _saludarUsuario("Mundo"); ? NO debería eliminarse esta llamada
+
+  $letraGlobal = _obtenerInicial(); ? Inlining simple
+  print "Inicial obtenida (esperado J): " >> $letraGlobal;
+
+  string $nombreCompleto = _formatearNombre("Juan", "Perez");
+  print $nombreCompleto;
+
+  int $resReturnTemprano1 = _funcionConReturnTemprano(-5); ? Debería ser 0
+  print "Return temprano 1 (esperado 0): " >> $resReturnTemprano1;
+  int $resReturnTemprano2 = _funcionConReturnTemprano(7); ? Debería ser 70
+  print "Return temprano 2 (esperado 70): " >> $resReturnTemprano2;
+
+  ? --- Estructuras de Control ---
+  print "--- Control Flow (If, Switch) ---";
+  int $edad = 25;
+  if (_esMayor($edad, 18)) { ? Llamada a función en condición
+    print "Eres mayor de edad.";
+  } else {
+    print "Eres menor de edad.";
+  }
+
+  if (true) { ? Condición constante -> UCE en el else
+    print "Esto siempre se ejecuta.";
+  } else {
+    print "Esto nunca se ejecuta.";
+  }
+
+  int $opcion = 2;
+  switch($opcion) {
+    case 1 {
+      print "Caso 1 elegido.";
+    }
+    case 2 {
+      print "Caso 2 elegido.";
+      ? No hay break, debería continuar (si hubiera otro case)
+    }
+    case 3 {
+      print "Caso 3 elegido.";
+      print "Inalcanzable";
+    }
+  } ? El optimizador podría simplificar el switch si $opcion fuera constante
+
+  ? --- Ciclos ---
+  print "--- Ciclos (For, While, Do-While) ---";
+  print "For:";
+  int $i = 10;
+  for ($i = 0; $i < 10; $i = $i + 1) { ? Incremento 1 por defecto si no se especifica? Asumiendo que sí. Tu gramática JJ parece requerir 2 params
+    print " i = " >> $i;
+  }
+
+  print "While:";
+  int $w = 0;
+  while ($w < 2) {
+    print " w = " >> $w;
+    $w = $w + 1;
+  }
+
+  print "Do-While:";
+  int $dw = 5;
+  do {
+    print " dw = " >> $dw;
+    $dw = $dw - 1;
+    if ($dw == 3) {
+      break; ? Probar break
+    }
+  } while ($dw > 0);
+  print "Valor final de dw (esperado 3): " >> $dw;
+
+  ? --- Arreglos y Lectura ---
+  print "--- Arreglos y Lectura ---";
+  print "Puntaje inicial[1] (esperado 20): " >> @puntajes[1];
+  @puntajes[1] = @puntajes[0] + 15; ? Acceso y modificación
+  print "Puntaje modificado[1] (esperado 25): " >> @puntajes[1];
+
+  print "Nombre[0][1] (esperado Luis): " >> @nombres[0][1];
+
+  print "Introduce tu nombre:";
+  cin << $usuarioActual; ? Entrada de usuario
+  _saludarUsuario($usuarioActual);
+
+  print "Introduce un nuevo puntaje para la posicion 4:";
+  cin << @puntajes[4]; ? Entrada en arreglo
+  print "Nuevo puntaje[4]: " >> @puntajes[4];
+
+
+  ? --- Operaciones con diferentes tipos ---
+  print "--- Operaciones Mixtas ---";
+  $totalGlobal = 10.0 + 5.5; ? int + float -> float
+  print "Suma mixta (esperado 15.5): " >> $totalGlobal;
+
+  $flagGlobal = (5 == 5) && ($totalGlobal > 10.0);
+  print "Flag Global (esperado true): " >> $flagGlobal;
+
+  string $info = "Edad: " >> $edad >> ", Altura: " >> 1.75; ? Concatenar string con int y float literal
+  print $info;
+
+  print "--- Fin del Programa ---";
+
+end

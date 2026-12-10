@@ -1,0 +1,25 @@
+begin
+    print "--- Tablas de Multiplicar (con DO-WHILE) ---";
+    
+    int $i = 1;
+    ? Bucle externo para la tabla (del 1 al 10)
+    do
+    {
+        print "--- Tabla del " >> $i >> " ---";
+        
+        int $j = 1;
+        ? Bucle interno para el multiplicador (del 1 al 10)
+        do
+        {
+            int $resultado = $i * $j;
+            print $i >> " x " >> $j >> " = " >> $resultado;
+            
+            $j = $j + 1; ? Incremento manual de $j
+        } while ($j <= 10); ? Condicion del bucle interno
+        
+        print ""; ? Imprime un salto de linea
+        $i = $i + 1; ? Incremento manual de $i
+    } while ($i <= 10); ? Condicion del bucle externo
+    
+    print "--- Fin del programa DO-WHILE ---";
+end

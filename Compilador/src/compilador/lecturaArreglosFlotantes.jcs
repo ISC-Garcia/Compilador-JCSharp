@@ -1,0 +1,32 @@
+begin
+    float @f = [0.0, 0.0, 0.0, 0.0];
+    print "-------------------------------------";
+    print "Programa adivinador de tipos (FLOTANTES)";
+    print "-------------------------------------";
+
+    ? Primera solicitud y entrada
+    print "Piensa en el primer numero FLOTANTE (decimal) e ingresalo: ";
+    cin<<@f[0];
+
+    ? Segunda solicitud y entrada
+    print "Piensa en el segundo numero FLOTANTE (decimal) e ingresalo: ";
+    cin<<@f[1];
+
+    ? Tercera solicitud y entrada
+    print "Piensa en el tercer numero FLOTANTE (decimal) e ingresalo: ";
+    cin<<@f[2];
+
+    ? Cuarta solicitud y entrada
+    print "Piensa en el cuarto numero FLOTANTE (decimal) e ingresalo: ";
+    cin<<@f[3];
+
+    print "-------------------------------------";
+    print "He adivinado!";
+    print "-------------------------------------";
+
+    ? Impresión de resultados
+    print "El numero 1 flotante en el que pensaste fue: ">>@f[0];
+    print "El numero 2 flotante en el que pensaste fue: ">>@f[1];
+    print "El numero 3 flotante en el que pensaste fue: ">>@f[2];
+    print "El numero 4 flotante en el que pensaste fue: ">>@f[3];
+end

@@ -1,0 +1,185 @@
+begin
+    ? -----------------------------------------------------------------
+    ? --- Programa de Prueba (super_desafio_corregido_v2.jcs) ---
+    ?
+    ? --- v3 - Corregido para ser 100% compatible con JCSharp.jj
+    ? --- 1. Se eliminó la recursión mutua (el parser  no la soporta).
+    ? --- 2. Se renombraron TODOS los parámetros de función ($nA, $nB, $nFib)
+    ? ---    para evitar conflictos de ámbito semántico .
+    ? --- 3. Se re-agregó la función _modificarGlobales (Error 11).
+    ? -----------------------------------------------------------------
+
+    ? --- Test 6: Múltiples Punteros Globales ---
+    int @arrint = [0, 0, 0, 0, 0];
+    string @arrstr = ["", "", "", "", ""];
+    float @arrfloat = [0.0, 0.0, 0.0, 0.0, 0.0];
+
+    ? --- Test 1 y 6: Función VOID con Efectos Secundarios (Anti-Optimizador) ---
+    ? CORRECCIÓN 3: Esta función faltaba.
+    void _modificarGlobales() {
+        print "--- Test 1: Modificando Globales ---";
+        print "Ingresa un indice (0-4):";
+        int $idx = 0;
+        cin << $idx;
+        
+        print "Ingresa un entero:";
+        int $valint = 0;
+        cin << $valint;
+        @arrint[$idx] = $valint;
+
+        print "Ingresa un string:";
+        string $valstr = "";
+        cin << $valstr;
+        @arrstr[$idx] = $valstr;
+    }
+    
+    ? --- Test 2: Prueba de Efectos Secundarios Ocultos (Optimizador) ---
+    void _efectoOcultoEscribir() {
+        print "    -> Efecto Oculto: Escribiendo 999 en @arrint[2]";
+        @arrint[2] = 999;
+    }
+
+    void _efectoOcultoLlamador() {
+        _efectoOcultoEscribir();
+    }
+
+    ? --- Test 3: Prueba de Llamadas Anidadas (Reemplaza Recursión Mutua) ---
+    ? CORRECCIÓN 1 y 2: Se renombró el parámetro a $nB
+    void _anidadaB(int $nB) {
+        if ($nB <= 0) {
+            return;
+        }
+        print "  Llamada Anidada B: " >> $nB;
+        @arrint[1] = $nB; ? Escribe en el global
+    }
+    
+    ? CORRECCIÓN 1 y 2: Se renombró el parámetro a $nA
+    void _anidadaA(int $nA) {
+        if ($nA <= 0) {
+            return;
+        }
+        print "  Llamada Anidada A: " >> $nA;
+        @arrstr[1] = "Modificado_por_A";
+        _anidadaB($nA - 1); ? Llama a B (sin recursión mutua)
+    }
+
+    ? --- Test 4: Prueba de Registros 'caller-saved' (idiv, call) ---
+    int _f2(int $p2) {
+        print "    -> Entro en f2 con $p2 (debe ser 20)";
+        print "    -> Probando 'call'. $p2 sigue siendo 20: " >> $p2;
+        int $div = $p2 / 2;
+        print "    -> Probando 'idiv'. $p2 sigue siendo 20: " >> $p2;
+        return $p2 + $div;
+    }
+
+    ? --- Test 3: Prueba de Registros 'callee-saved' (r12-r15) ---
+    int _f1(int $p1) {
+        print "  -> Entro en f1 con $p1 (debe ser 10)";
+        int $resf2 = _f2($p1 + 10);
+        print "  -> Regreso a f1. $p1 sigue siendo 10: " >> $p1;
+        print "  -> Resultado de f2 fue (debe ser 30): " >> $resf2;
+        return $p1 + $resf2;
+    }
+
+    ? --- Test 1: Presión de Registros e Integridad de Pila (ASM) ---
+    void _testPila() {
+        print "\n--- Test 1: Presion de Registros e Integridad de Pila ---";
+        
+        int $rIntA = 10;
+        int $rIntB = 20;
+        float $rFloatA = 2.5;
+        float $rFloatB = 0.5;
+        char $rChar = 'A';
+        bool $rBool = true;
+        string $rStr = "test";
+        int $i = 0;
+        
+        while ($i < 2) {
+            print "  Iteracion de Pila " >> $i;
+            
+            int $resInt = ($rIntA + $rIntB) * ($rIntA / 10);
+            float $resFloat = ($rFloatA - $rFloatB) * 10.0;
+            bool $resBool = ($rChar == 'A') && ($rBool == true) && ($rStr == "test");
+            
+            print "    ResInt (debe ser 30 o 33): " >> $resInt;
+            print "    ResFloat (debe ser 20.0 o 30.0): " >> $resFloat;
+            print "    ResBool (debe ser true o false): " >> $resBool;
+
+            $rIntA = $rIntA + 1;
+            $rFloatA = $rFloatA + 1.0;
+            $rChar = 'B';
+            $rBool = false;
+            $rStr = "final";
+            $i = $i + 1;
+        }
+        
+        print "  Valores Finales (deben ser 12, 4.5, 'B', false, 'final'):";
+        print "    Int: " >> $rIntA;
+        print "    Float: " >> $rFloatA;
+        print "    Char: " >> $rChar;
+        print "    Bool: " >> $rBool;
+        print "    String: " >> $rStr;
+    }
+
+    ? --- Test 5: Prueba de Recursión (Parser y Optimizador) ---
+    ? CORRECCIÓN 2: Se renombró el parámetro a $nFib
+    int _fib(int $nFib) {
+        if ($nFib <= 1) {
+            return $nFib;
+        }
+        return _fib($nFib - 1) + _fib($nFib - 2);
+    }
+
+    ? ---
+    ? --- INICIO DEL PROGRAMA PRINCIPAL
+    ? ---
+    print "--- INICIO DEL SUPER DESAFIO ---";
+    
+    _modificarGlobales();
+    _testPila();
+
+    ? --- Test 4: Prueba de Alcance de 'break' Anidado (Parser/ASM) ---
+    print "\n--- Test 4: Control Anidado (Break-Scope) ---";
+    int $j = 0;
+    while ($j < 2) { 
+        print "  Iteracion While (w=" >> $j >> ")";
+        int $k = 0;
+        for ($k = 0; $k < 6; $k++) { 
+            print "    Iteracion For (f=" >> $k >> ")";
+            int $tempSW = $j + $k;
+            
+            switch ($tempSW) {
+                case 0 { print "      -> Switch 0"; }
+                case 1 {
+                    print "      -> Switch 1 (no rompe el 'for')";
+                }
+                case 2 { print "      -> Switch 2"; }
+            }
+        }
+        print "  -> Salida del For. (w=" >> $j >> ")";
+        $j = $j + 1;
+    }
+    print "  -> Salida del While.";
+    
+    _efectoOcultoLlamador();
+
+    print "\n--- Test 5: Recursion (Fibonacci) ---";
+    print "Ingresa un numero para Fibonacci (ej. 7):";
+    int $nfb = 0;
+    cin << $nfb;
+    int $resfb = _fib($nfb);
+    print "  Fibonacci(" >> $nfb >> ") = " >> $resfb;
+    
+    print "\n--- Test 3: Llamadas Anidadas ---";
+    print "Ingresa un numero para llamadas anidadas (ej. 4):";
+    int $nMain = 0;
+    cin << $nMain;
+    _anidadaA($nMain);
+    
+    print "\n--- Verificacion Final Globales ---";
+    print "  @arrint[1] (debe ser 3 si n=4): " >> @arrint[1];
+    print "  @arrstr[1] (debe ser 'Modificado_por_A'): " >> @arrstr[1];
+    print "  @arrint[2] (debe ser 999): " >> @arrint[2];
+
+    print "\n--- SUPER DESAFIO FINALIZADO ---";
+end

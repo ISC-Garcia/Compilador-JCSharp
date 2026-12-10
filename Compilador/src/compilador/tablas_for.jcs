@@ -1,0 +1,18 @@
+begin
+    print "--- Tablas de Multiplicar (con FOR) ---";
+    
+    int $i = 1;
+    
+    for ($i = 1; $i <= 10; $i++){
+        print "--- Tabla del " >> $i >> " ---";
+  
+        for (int $j = 1; $j <= 10; $j++){
+            int $resultado = $i * $j;
+            print $i >> " x " >> $j >> " = " >> $resultado;
+        }
+        
+        print "";
+    }
+    
+    print "--- Fin del programa FOR ---";
+end

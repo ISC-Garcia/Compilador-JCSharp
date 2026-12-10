@@ -1,0 +1,35 @@
+begin
+
+int $numero = 0;
+print "Ingrese un numero para convertirlo a binario: ";
+cin<<$numero;
+
+string _convertir(int $num){
+        if($num == 0){
+            return "0";
+        }
+
+        string $binario = "";
+
+        while($num > 0){
+            int $residuo = $num % 2;
+        
+            if($residuo == 0){
+                $binario = "0" >> $binario;
+            }
+            else{
+                $binario = "1" >> $binario;
+            }
+            
+            $num = $num / 2;
+        }
+        return $binario;
+    }
+
+if($numero <0){
+    println "No es posible calcular ese valor";
+}
+else{
+   println _convertir($numero);
+}
+end

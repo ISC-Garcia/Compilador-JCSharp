@@ -1,0 +1,167 @@
+begin
+    ? -----------------------------------------------------------------
+    ? --- Programa de Prueba de Estrés (examen.jcs) ---
+    ? --- Este código es 100% válido y prueba:
+    ? --- 1. Corrupción de Pila (Bug de writeBackVariable)
+    ? --- 2. Corrupción de Registros (Bug '9 - 0' en 'if')
+    ? --- 3. Acceso a Globales desde Funciones (Bug Access Violation)
+    ? --- 4. Volatilidad de Registros (Bugs 'call' e 'idiv')
+    ? --- 5. Todas las estructuras de control (for, while, do, switch)
+    ? -----------------------------------------------------------------
+
+    ? --- Test 3: Acceso a Arreglos Globales ---
+    int @globalarr = [[1, 2, 3], [4, 5, 6], [7, 8, 9]];
+    string @globalstr = [["a", "b"], ["c", "d"]];
+    
+    ? --- Test 3: Función que escribe en un arreglo global ---
+    void _modificarglobal(int $pI, int $pJ, int $pVal) {
+        @globalarr[$pI][$pJ] = $pVal;
+    }
+
+    ? --- Test 3: Función que lee de un arreglo global ---
+    ? CORRECCIÓN 1: Parámetros renombrados a $paramI y $paramJ
+    int _leerglobal(int $paramI, int $paramJ) {
+        return @globalarr[$paramI][$paramJ];
+    }
+
+    ? --- Test 5: Función recursiva (prueba de pila y 'return') ---
+    int _factorial(int $n) {
+        if ($n <= 1) {
+            return 1;
+        }
+        return $n * _factorial($n - 1);
+    }
+
+    ? --- Test 4: Volatilidad de Registros (call) ---
+    void _testvolatilidad(int $a, int $b) {
+        print "  [Test Volatilidad] $a (debe ser 100): " >> $a;
+        int $c = $a * 10; 
+        print "  [Test Volatilidad] $c (debe ser 1000): " >> $c;
+    }
+
+    ? ---
+    ? --- INICIO DEL PROGRAMA PRINCIPAL
+    ? ---
+
+    print "--- INICIO DE PRUEBAS DE ESTRES DEL COMPILADOR ---";
+
+    ? --- Test 1: Corrupción de 'if' (Bug '9 - 0') ---
+    print "\n--- Test 1: Corrupcion de 'if' ---";
+    int $testifa = 9;
+    int $testifb = 9;
+    print "Valores ANTES: $a = " >> $testifa >> ", $b = " >> $testifb;
+    
+    if (($testifa < 0 || $testifa > 2) || ($testifb < 0 || $testifb > 2)) {
+         print "  IF: Condicion de rango (9,9) es VERDADERA (Correcto)";
+    } else {
+         print "  IF: Condicion de rango (9,9) es FALSA (ERROR DE LOGICA)";
+    }
+    
+    print "Valores DESPUES: $a = " >> $testifa >> ", $b = " >> $testifb;
+    if ($testifa == 9 && $testifb == 9) {
+        print "  VERIFICADO: Variables NO corruptas.";
+    } else {
+        print "  ERROR FATAL: Variables CORRUPTAS (Bug '9 - 0').";
+    }
+
+    ? --- Test 2: Integridad de Pila (Bug writeBackVariable / spill) ---
+    print "\n--- Test 2: Integridad de Pila (Stack) ---";
+    int $i = 0;
+    int $tint = 10;
+    bool $tbool = true;
+    char $tchar = 'A';
+    float $tfloat = 1.23;
+    string $tstr = "test";
+    
+    while ($i < 2) { 
+        $tint = $tint + 1;       
+        $tbool = !$tbool;      
+        $tchar = 'B';             
+        $tfloat = $tfloat + 0.1; 
+        $tstr = "iteracion";      
+        $i = $i + 1;
+    }
+    
+    print "  Resultados (deben ser 12, false, 'B', 1.43, 'iteracion'):";
+    if ($tint == 12) { print "    Int: OK (12)"; } else { print "    Int: ERROR (" >> $tint >> ")"; }
+    if ($tbool == false) { print "    Bool: OK (false)"; } else { print "    Bool: ERROR (" >> $tbool >> ")"; }
+    if ($tchar == 'B') { print "    Char: OK ('B')"; } else { print "    Char: ERROR (" >> $tchar >> ")"; }
+    print "    Float: " >> $tfloat; 
+    if ($tstr == "iteracion") { print "    String: OK (iteracion)"; } else { print "    String: ERROR (" >> $tstr >> ")"; }
+
+    ? --- Test 3: Globales y Funciones ---
+    print "\n--- Test 3: Globales y Funciones ---";
+    print "  Global (antes): @globalarr[1][1] = " >> @globalarr[1][1];
+    _modificarglobal(1, 1, 99); 
+    print "  Global (despues de _modificarglobal): @globalarr[1][1] = " >> @globalarr[1][1];
+    int $valglobal = _leerglobal(1, 1); 
+    print "  Global (leido por _leerglobal): $valglobal = " >> $valglobal;
+    print "  Recursion: factorial(5) = " >> _factorial(5);
+
+    ? --- Test 4: Volatilidad de Registros (call/idiv) ---
+    print "\n--- Test 4: Volatilidad de Registros ---";
+    int $vola = 100;
+    int $volb = 5;
+    _testvolatilidad($vola, $volb); 
+    
+    int $volc = $vola / $volb; 
+    print "  [Test Volatilidad] $vola (debe ser 100): " >> $vola;
+    print "  [Test Volatilidad] $volc (debe ser 20): " >> $volc;
+
+    ? --- Test 5: Estructuras de Control ---
+    print "\n--- Test 5: Estructuras de Control ---";
+    
+    ? FOR
+    print "  FOR (5 a 10, paso 2):";
+    $i = 5; 
+    for ($i = 5; $i <= 10; $i = $i + 2) {
+        print "    -> " >> $i;
+    }
+    
+    ? WHILE con break
+    print "  WHILE con break:";
+    $i = 0;
+    while ($i < 10) {
+        if ($i == 3) {
+            print "    -> break en 3";
+            break;
+        }
+        print "    -> " >> $i;
+        $i = $i + 1;
+    }
+
+    ? DO-WHILE
+    print "  DO-WHILE:";
+    $i = 3;
+    do {
+        print "    -> " >> $i;
+        $i = $i - 1;
+    } while ($i > 0);
+
+    ? SWITCH
+    print "  SWITCH:";
+    int $op = 2;
+    switch ($op) {
+        ? CORRECCIÓN 2: Se eliminó el ':' (colon) después del valor
+        case 1 { 
+            print "    -> Caso 1"; 
+        }
+        case 2 { 
+            print "    -> Caso 2 (Correcto)"; 
+        }
+        case 3 { 
+            print "    -> Caso 3"; 
+        }
+    }
+
+    ? --- Test 6: I/O (Array 1D y cin) ---
+    print "\n--- Test 6: I/O y Arreglo 1D ---";
+    string @nombres = ["Roberto", "Sarely", "Jesus"];
+    print "  Valor en @nombres[1]: " >> @nombres[1];
+    
+    print "  Ingresa un nuevo valor para @nombres[1]:";
+    cin << @nombres[1];
+    print "  Nuevo valor en @nombres[1]: " >> @nombres[1];
+
+    print "\n--- PRUEBA FINALIZADA ---";
+end

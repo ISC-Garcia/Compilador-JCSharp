@@ -1,0 +1,29 @@
+begin
+
+int @a = [0,0,0,0,0,0,0,0,0,0];
+
+int $mayor = @a[0];
+int $menor = @a[0];
+
+for(int $j = 0; $j < 10; $j++){
+    print "Ingrese elemento [">>($j)>>"]: ";
+    cin<<@a[$j];
+}
+
+for(int $i = 0; $i <10; $i++){
+    if($mayor < @a[$i]){
+        $mayor = @a[$i];
+    }
+    if($menor > @a[$i]){
+        $menor = @a[$i];
+    }
+}
+if($menor == $mayor){
+    println "Ambos números son iguales";
+}
+else{
+    println "Mayor: ">>$mayor;
+    println "Menor: ">>$menor;
+}
+
+end

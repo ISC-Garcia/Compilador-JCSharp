@@ -1,0 +1,35 @@
+begin
+    int $opcion = 0;
+    
+    print "---------------------------";
+    print "    MENU DE BEBIDAS";
+    print "---------------------------";
+    print "1. Cafe";
+    print "2. Te";
+    print "3. Refresco";
+    print "4. Agua";
+    print "---------------------------";
+    print "Por favor, ingrese su opcion (1-4): ";
+    
+    cin<<$opcion;
+    
+    if ($opcion >= 1 && $opcion <= 4){
+        switch ($opcion)
+        {
+            case 1
+                print "Usted eligio: Cafe";
+            case 2
+                print "Usted eligio: Te";
+            case 3
+                print "Usted eligio: Refresco";
+            case 4
+                print "Usted eligio: Agua";
+        }
+    }
+    else{
+        print "Error: Opcion no valida.";
+    }
+    
+    print "Gracias por su visita usuario de capa 8...";
+    
+end

@@ -1,0 +1,14 @@
+begin
+
+    int $edad = 0;
+    print "Ingrese su edad querido capa 8: ";
+    cin<<$edad;
+
+    if($edad >= 18){
+        print "Es mayor de edad...";
+        print "Pase por su carnet de capa 8";
+    }else{
+        print "Aun no es mayor de edad.";
+    }
+    print "Estoy fuera del if-else, nomas de prueba";
+end

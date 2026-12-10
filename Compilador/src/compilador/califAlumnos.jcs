@@ -1,0 +1,36 @@
+begin
+float $c1=0.0;
+float $baja=100.0;
+float $alta=0.0;
+float $prom=0.0;
+
+int $alu=1;
+while($alu<6){
+	int $cont=0;
+	while($cont<5){
+	print "Ingresa la calificacion ">>$cont+1>>" del alumno ">>$alu>>": ";
+	cin<<$c1;
+	if($c1>69){
+	print "Aprobado";
+	}
+	if($c1<70){
+	print "Reprobado";
+	}
+	if($c1>$alta){
+	$alta=$c1;
+	}
+	if($c1<$baja){
+	$baja=$c1;
+	}
+	$cont++;
+	$prom=$prom+$c1;
+	}
+
+	float $promedio=$prom/5.0;
+	print "El promedio es: ">>$promedio;
+	print "La calificacion mas alta es: ">>$alta;
+	print "La calificacion mas baja es: ">>$baja;
+	
+$alu++;
+}
+end

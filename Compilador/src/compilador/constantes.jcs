@@ -1,0 +1,66 @@
+begin
+    ? -- Constantes (deben declararse antes de usarse)
+    ? Caso C1: Constantes ejemplo
+    int    #numero    = 5;
+    float  #pi        = 3.1416;
+    char   #letra     = 'A';
+    bool   #activo    = true;
+    bool   #aprobado  = false;
+    string #nombre    = "Roberto";
+
+    ? -- Variables que usan constantes: todas declaradas antes de usarse
+    ? Caso 1: Asignación directa de una constante a una variable (propagación)
+    int $a = #numero;
+
+    ? Caso 2: Operación entre constante y número literal (plegado)
+    int $x = #numero + 5;          ? $x = 10
+
+    ? Caso 3: Operación entre dos constantes (evaluación en compilación)
+    int $z = #numero + #numero;    ? $z = 10
+
+    ? Caso 4: Expresión aritmética mixta con constante (evaluar partes constantes)
+    int $tmp1 = #numero + 3;
+    int $res = $tmp1 * #numero;    ? $res = (5+3)*5 = 40
+
+    ? Caso 5: Expresión booleana con constante (simplificación lógica)
+    bool $b1 = #activo && true;    ? $b1 = #activo
+    bool $b2 = !#aprobado;         ? $b2 = true
+
+    ? Caso 6: Comparación entre variable y constante (evaluación parcial posible)
+    int $cmpVar = 7;
+    bool $cmp = ($cmpVar == #numero); ? puede evaluarse en tiempo de ejecución si $cmpVar no es constante
+
+    ? Caso 7: Comparación entre constantes (eliminación de rama)
+    bool $always = (#activo == false); ? $always = false (siempre)
+
+    ? Caso 8: Concatenación con constante string (constante no concatena directamente)
+    string $e = #nombre;                   ? primero asignar la constante a variable
+    string $msg = $e >> " López";          ? luego concatenar con >> (válido)
+
+    ? Caso 9: Uso de constantes en operaciones repetidas (reutilizar resultado)
+    int $r1 = #numero * 2;
+    int $r2 = #numero * 3;                 ? posible CSE (common subexpression) si es conveniente
+
+    ? Caso 10: Constantes negativas / signos
+    int $neg = -#numero + 10;              ? normalizar signo según necesites
+
+    ? Caso 11: Mezcla float + int (respetando tipos: no asignar float a int ni int a float)
+    int $intVal = 2;
+    float $flt = #pi + 1.0;                ? #pi es float, suma con 1.0 (float)
+    ? Ejemplo que sería error (no permitido): int $bad = #pi;  <- NO
+
+    ? Caso 12: Uso de constantes en expresiones lógicas compuestas
+    bool $logic = (#activo || false) && (!#aprobado); ? simplificable según valores de constantes
+
+    ? Caso 13: Reutilización de constante indirecta (variable recibe constante y se usa muchas veces)
+    int $fromConst = #numero;
+    int $use1 = $fromConst + 1;
+    int $use2 = $fromConst * 4;            ? optimizador puede propagar #numero → 5
+
+    ? Caso 14: Comparación de string constante con literal
+    bool $eqStr = (#nombre == "Roberto");  ? evaluable a true en compilación
+
+    ? Caso 15: Concatenación de variables donde una proviene de una constante
+    string $part1 = "Hola";
+    string $final = $part1 >> " " >> $e;   ? $e contiene #nombre
+end

@@ -1,0 +1,19 @@
+begin
+
+    float $a = 0.0;
+    float $b = 0.0;
+    print "Ingrese numero 1: ";
+    cin<<$a;
+    print "Ingrese numero 2: ";
+    cin<<$b;
+    if($a > $b){
+        print "El primer numero es mayor que el segundo";
+    }
+    if($b > $a){
+        print "El segundo numero es mayor que el primero";
+    }
+    if($b == $a){
+        print "Los numeros son iguales";
+    }
+
+end

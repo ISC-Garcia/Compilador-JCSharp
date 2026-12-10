@@ -1,0 +1,104 @@
+begin
+    ? --- Mega Stress Test para el Compilador JCSharp (Corregido v5) ---
+    ? Esta versión respeta las reglas de "No Mezclar Tipos" y "Ámbito Global Único".
+    
+    int @arrglobal = [0, 0, 0];
+
+    ? --- Declaraciones de Funciones ---
+
+    int _funcionSuma(int $p) {
+        int $xlocalfunc = 10; 
+        return $p + $xlocalfunc;
+    }
+
+    int _factorialConLocales(int $n) {
+        int $localA = $n;
+        int $localB = 100;
+        
+        if ($n <= 1) {
+            return 1;
+        }
+        
+        int $localC = $localA - 1;
+        int $resrec = _factorialConLocales($localC);
+        
+        int $localD = $localB + $localA; ? Operación basura para usar registros
+        
+        return $localA * $resrec;
+    }
+
+    ? --- Test 1: Liveness y Dead Code Elimination (DCE) ---
+    print "\n--- Test 1: Liveness y Dead Code Elimination (DCE) ---";
+    int $varviva = 12345;
+    
+    int $basura1 = 1 * 2 + 3 / 4;
+    int $basura2 = $basura1 + 1;
+    $basura1 = $basura2 * 2;
+    
+    print "  -> Valor (debe ser 12345): " >> $varviva;
+
+    ? --- Test 2: CSE vs. Efectos Secundarios (Globales) ---
+    print "\n--- Test 2: CSE vs. Efectos Secundarios ---";
+    @arrglobal[0] = 10;
+    
+    int $expresioncomun = @arrglobal[0] + 5; 
+    print "  -> Calculo 1 (debe ser 15): " >> $expresioncomun;
+    
+    @arrglobal[0] = 100;
+    
+    $expresioncomun = @arrglobal[0] + 5; 
+    print "  -> Calculo 2 (debe ser 105): " >> $expresioncomun;
+
+    ? --- Test 3: Presión Extrema del Asignador de Registros (Spilling) ---
+    print "\n--- Test 3: Presión de Registros (Spilling) ---";
+    int $r1  = 1;
+    int $r2  = 2;
+    int $r3  = 3;
+    int $r4  = 4;
+    int $r5  = 5;
+    int $r6  = 6;
+    int $r7  = 7;
+    int $r8  = 8;
+    int $r9  = 9;  
+    int $r10 = 10; 
+    int $r11 = 11; 
+
+    int $sumatotal = $r1 + $r2 + $r3 + $r4 + $r5 + $r6 + $r7 + $r8 + $r9 + $r10 + $r11;
+    print "  -> Suma de 1 a 11 (debe ser 66): " >> $sumatotal;
+    print "  -> Verificando valores (1, 5, 11): " >> $r1 >> ", " >> $r5 >> ", " >> $r11;
+
+    ? --- Test 4: Integridad de Tipos (char / bool) ---
+    print "\n--- Test 4: Integridad de Tipos (char/bool) ---";
+    char $michar = 'A';
+    bool $mibool = true;
+    
+    print "  -> Valor Char (debe ser A): " >> $michar;
+    print "  -> Valor Bool (debe ser true): " >> $mibool;
+
+    ? --- CORRECCIÓN FINAL ---
+    ? Cambiado $michar == 65  (char == int)
+    ? por     $michar == 'A' (char == char)
+    if ($mibool == true && $michar == 'A') {
+        print "  -> Comparacion OK (debe ser true): true";
+    } else {
+        print "  -> Comparacion FALLIDA (debe ser true): false";
+    }
+
+    ? --- Test 5: Inlining y Ámbito Global ---
+    print "\n--- Test 5: Inlining y Ámbito Global ---";
+    int $xlocalmain = 100;
+    
+    int $resinline = _funcionSuma(5);
+    
+    print "  -> Resultado Inlining (debe ser 15): " >> $resinline;
+    print "  -> Variable local (debe ser 100): " >> $xlocalmain;
+    
+    ? --- Test 6: Recursión Profunda y Stack Frame ---
+    print "\n--- Test 6: Recursión Profunda y Stack Frame ---";
+    int $resfact = _factorialConLocales(5);
+    print "  -> Factorial(5) (debe ser 120): " >> $resfact;
+    print "  -> Verificacion Global (debe ser 105): " >> @arrglobal[0] + 5;
+
+
+    print "\n--- MEGA TEST FINALIZADO ---";
+end

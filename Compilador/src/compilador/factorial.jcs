@@ -1,0 +1,25 @@
+begin
+
+    ?calcular factorial jiji
+
+    int $numero = 0;
+    print "Ingresa número para calcular factorial: ";
+    cin<<$numero;
+
+    int _factorial(int $n) {
+        if($n == 0 || $n == 1) {
+            return 1;
+        }
+        int $fact = 1;
+        int $i = 2;
+
+        while($i <= $n) {
+            $fact = $fact * $i;
+            $i++;
+        }
+        return $fact;
+    }
+
+    print "El factorial de ">>$numero>>" es: ">>_factorial($numero);
+
+end

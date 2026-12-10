@@ -1,0 +1,31 @@
+begin
+    ? Enunciado: Declara un arreglo global @mezcla de 10 posiciones.
+    ? Llena las primeras 5 posiciones (0 a 4) con los primeros 5 números Primos (2, 3, 5, 7, 11).
+    ? Llena las siguientes 5 posiciones (5 a 9) con los primeros 5 números de Fibonacci (0, 1, 1, 2, 3).
+    ? Ahora, aplica tu algoritmo de ordenamiento (Selection Sort) para ordenar todo el arreglo @mezcla de Menor a Mayor.
+    ? Imprime el arreglo ordenado resultante.
+
+    int @mezcla = [2, 3, 5, 7, 11, 0, 1, 1, 2, 3];
+
+    bool $band = true;
+    
+
+    while($band != false){
+        int $base = 0;
+        $band = false;
+        while($base < 9){
+            if(@mezcla[$base] > @mezcla[$base + 1]){	
+                int $comodin = @mezcla[$base + 1];
+                @mezcla[$base + 1] = @mezcla[$base];
+                @mezcla[$base] = $comodin;
+                $band = true;
+            }
+            $base++;
+        }
+    }
+
+    for(int $i = 0; $i < 10; $i++){
+        print @mezcla[$i]>>" ";
+    }
+
+end

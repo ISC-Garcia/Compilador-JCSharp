@@ -1,0 +1,32 @@
+begin
+    string @s = ["", "", "", ""];
+    print "-------------------------------------";
+    print "Programa adivinador de tipos (CADENAS)";
+    print "-------------------------------------";
+
+    ? Primera solicitud y entrada
+    print "Piensa en la primera CADENA de texto e ingresala: ";
+    cin<<@s[0];
+
+    ? Segunda solicitud y entrada
+    print "Piensa en la segunda CADENA de texto e ingresala: ";
+    cin<<@s[1];
+
+    ? Tercera solicitud y entrada
+    print "Piensa en la tercera CADENA de texto e ingresala: ";
+    cin<<@s[2];
+
+    ? Cuarta solicitud y entrada
+    print "Piensa en la cuarta CADENA de texto e ingresala: ";
+    cin<<@s[3];
+
+    print "-------------------------------------";
+    print "He adivinado!";
+    print "-------------------------------------";
+
+    ? Impresión de resultados
+    print "La cadena 1 en la que pensaste fue: ">>@s[0];
+    print "La cadena 2 en la que pensaste fue: ">>@s[1];
+    print "La cadena 3 en la que pensaste fue: ">>@s[2];
+    print "La cadena 4 en la que pensaste fue: ">>@s[3];
+end

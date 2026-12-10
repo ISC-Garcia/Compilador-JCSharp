@@ -1,0 +1,29 @@
+begin
+    float $pi = 0.0;
+    float $denominador = 1.0;
+    int $iteraciones = 0;
+    int $esSuma = 1; 
+
+    print "Cuantas iteraciones quieres calcular? (Entre mas alto, mas preciso): ";
+    cin << $iteraciones;
+
+
+    for(int $i = 0; $i < $iteraciones; $i++) {
+        
+        ? Calculamos el termino actual: 4 / denominador
+        float $termino = 4.0 / $denominador;
+
+        if($esSuma == 1) {
+            $pi = $pi + $termino;
+            $esSuma = 0; ? El siguiente toca restar
+        }
+        else {
+            $pi = $pi - $termino;
+            $esSuma = 1; ? El siguiente toca sumar
+        }
+         $denominador = $denominador + 2.0;
+    }
+
+    println "Valor aproximado de Pi: " >> $pi;
+
+end

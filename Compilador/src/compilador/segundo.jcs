@@ -1,0 +1,55 @@
+begin
+    ? Enunciado: Pide al usuario un número límite $limite (ej. 100).
+    ? Cuenta cuántos números Primos existen entre 1 y $limite.
+    ? Cuenta cuántos números de Fibonacci existen que sean menores a $limite.
+    ? Compara ambos contadores e imprime quién gana: "Hay mas Primos", "Hay mas Fibonacci" o "Empate".
+    int $n = 0;
+    int $cPrimos = 0;
+    int $cFibonacci = 0;
+    int $c = 0;
+    void _isRango(){
+        if($n <= 0 || $n > 100){
+            print endln>>"-------------------------------------------------------------------">>endln;
+            println "Por favor vuelva a ingresar el numero que sea valido entre 1 y 100.";
+            println "-------------------------------------------------------------------";
+        }
+    }
+    void _mayor(){
+        if($cPrimos > $cFibonacci){println "Hay mas Primos: ">>$cPrimos;}
+        if($cPrimos < $cFibonacci){println "Hay mas Fibonacci: ">>$cFibonacci;}
+        if($cPrimos == $cFibonacci){
+            println "Empate: ">>$cPrimos;
+        }
+    }
+    void _isPrimo(int $nume){
+        $c = 0;
+        for(int $j = 1; $j <= $nume; $j++){
+            if(($nume % $j) == 0){$c++;}
+        }
+        if($c == 2){$cPrimos++;}
+    }
+    void _contardores(int $numero) {
+        int $a = 0;
+        int $b = 1;
+        int $siguiente = $a + $b;
+        for(int $i = 3; $siguiente < $numero; $i++){
+            $siguiente = $a + $b;
+            $a = $b;
+            $b = $siguiente;
+            if($siguiente > 1){$cFibonacci++;}
+        }
+        for(int $d = 1; $d <= $numero; $d++){
+            _isPrimo($d);
+        }
+    }
+
+    do{
+        print "Ingrese el rango maximo a revisar (1 - 100): ";
+        cin<<$n;
+        _isRango();
+    }while($n <= 0 || $n > 100);
+    _contardores($n);
+    println "Primos: ">>$cPrimos;
+    println "Fibonacci: ">>$cFibonacci;
+    _mayor();
+end

@@ -1,0 +1,81 @@
+begin
+    ? --- TEST DE FUNCIONES CON RETORNO (Anti-Optimizador) ---
+    ?
+    ? Usamos 'cin' (READ) para que el optimizador no pueda
+    ? conocer los valores en tiempo de compilación.
+    ? Esto previene la "Evaluación de Constantes"  y
+    ? fuerza una llamada 'call' real.
+    ? ---
+
+    ? --- Funciones a Probar (con 'if' para evitar inlining simple) ---
+
+    int _retornaInt(int $a) {
+        if ($a > 10) {
+            return $a * 2;
+        }
+        return $a + 100;
+    }
+
+    float _retornaFloat(float $f) {
+        if ($f > 0.0) {
+            return $f / 10.0;
+        }
+        return $f - 50.0;
+    }
+
+    string _retornaString(string $s) {
+        if ($s == "test") {
+            return "ES_TEST";
+        }
+        return "NO_ES_TEST";
+    }
+
+    bool _retornaBool(bool $b) {
+        if ($b == true) {
+            return true;
+        }
+        return false;
+    }
+
+    char _retornaChar(char $c) {
+        if ($c == 'X') {
+            return 'Y';
+        }
+        return 'Z';
+    }
+
+    ? --- Inicio del Main ---
+    print "--- INICIO TEST DE RETORNOS (CON READ) ---";
+
+    int $valInt = 0;
+    print "Introduce un entero (ej. 5): ";
+    cin << $valInt; ? $valInt ahora es desconocido
+    int $resInt = _retornaInt($valInt); 
+    print "Resultado Int: " >> $resInt;
+
+    float $valFloat = 0.0;
+    print "Introduce un flotante (ej. -10.0): ";
+    cin << $valFloat; ? $valFloat ahora es desconocido
+    float $resFloat = _retornaFloat($valFloat); 
+    print "Resultado Float: " >> $resFloat;
+
+    string $valStr = "";
+    print "Introduce un string (ej. hola): ";
+    cin << $valStr; ? $valStr ahora es desconocido
+    string $resStr = _retornaString($valStr); 
+    print "Resultado String: " >> $resStr;
+
+    bool $valBool = false;
+    print "Introduce un booleano (0 o 1): ";
+    cin << $valBool; ? $valBool ahora es desconocido
+    bool $resBool = _retornaBool($valBool); 
+    print "Resultado Bool: " >> $resBool;
+
+    char $valChar = 'A';
+    print "Introduce un caracter (ej. X): ";
+    cin << $valChar; ? $valChar ahora es desconocido
+    char $resChar = _retornaChar($valChar); 
+    print "Resultado Char: " >> $resChar;
+
+    print "--- FIN TEST DE RETORNOS (CON READ) ---";
+end

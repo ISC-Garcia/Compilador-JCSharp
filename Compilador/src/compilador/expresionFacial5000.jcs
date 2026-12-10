@@ -1,0 +1,203 @@
+begin
+    ? --- Programa de Prueba Exhaustivo para JCSharp Compiler ---
+    ?
+    ? VERSIÓN 3: Corregido para cumplir con las reglas del parser JCSharp.jj
+    ? 1. Todas las variables se inicializan en la declaración.
+    ? 2. El operador '>>' solo se usa en inicializaciones, no en asignaciones.
+
+    ? ===================================================
+    ? SECCIÓN 1: PRUEBAS ARITMÉTICAS (Tipos Puros)
+    ? ===================================================
+    print "--- 1. Pruebas Aritméticas ---";
+    
+    ? --- Pruebas con int ---
+    print "--- 1.1 Pruebas con int ---";
+    int $i1 = 100;
+    int $i2 = 8;
+    int $ires = 0; ? FIX: Inicialización requerida por el parser
+
+    $ires = $i1 + $i2; ? 108
+    print "int + int (100+8): ";
+    print $ires;
+
+    $ires = $i1 - $i2; ? 92
+    print "int - int (100-8): ";
+    print $ires;
+
+    $ires = $i1 * $i2; ? 800
+    print "int * int (100*8): ";
+    print $ires;
+
+    $ires = $i1 / $i2; ? 12 (división entera)
+    print "int / int (100/8): ";
+    print $ires;
+
+    $ires = $i1 % $i2; ? 4
+    print "int % int (100%8): ";
+    print $ires;
+
+    ? --- Pruebas con float ---
+    print "--- 1.2 Pruebas con float ---";
+    float $f1 = 100.0;
+    float $f2 = 8.0;
+    float $fres = 0.0; ? FIX: Inicialización requerida
+
+    $fres = $f1 + $f2; ? 108.0
+    print "float + float (100.0 + 8.0): ";
+    print $fres;
+
+    $fres = $f1 - $f2; ? 92.0
+    print "float - float (100.0 - 8.0): ";
+    print $fres;
+
+    $fres = $f1 * $f2; ? 800.0
+    print "float * float (100.0 * 8.0): ";
+    print $fres;
+
+    $fres = $f1 / $f2; ? 12.5
+    print "float / float (100.0 / 8.0): ";
+    print $fres;
+    
+    ? ===================================================
+    ? SECCIÓN 2: PRUEBAS LÓGICAS (bool)
+    ? ===================================================
+    print "--- 2. Pruebas Lógicas ---";
+    bool $b1 = true;
+    bool $b2 = false;
+    bool $bres = false; ? FIX: Inicialización requerida
+
+    $bres = $b1 && $b2; ? false
+    print "bool && bool (true && false): ";
+    print $bres;
+
+    $bres = $b1 || $b2; ? true
+    print "bool || bool (true || false): ";
+    print $bres;
+
+    $bres = !$b1; ? false
+    print "!bool (!true): ";
+    print $bres;
+
+    $bres = !$b2; ? true
+    print "!bool (!false): ";
+    print $bres;
+
+    ? ===================================================
+    ? SECCIÓN 3: PRUEBAS RELACIONALES (if)
+    ? ===================================================
+    print "--- 3. Pruebas Relacionales ---";
+
+    ? Pruebas con int
+    if (10 > 5) { print "int > int (10 > 5): true"; }
+    if (5 < 10) { print "int < int (5 < 10): true"; }
+    if (10 >= 10) { print "int >= int (10 >= 10): true"; }
+    if (10 <= 10) { print "int <= int (10 <= 10): true"; }
+    if (10 == 10) { print "int == int (10 == 10): true"; }
+    if (10 != 5) { print "int != int (10 != 5): true"; }
+
+    ? Pruebas con float
+    if (10.5 > 5.1) { print "float > float (10.5 > 5.1): true"; }
+    if (5.1 < 10.5) { print "float < float (5.1 < 10.5): true"; }
+    if (10.5 >= 10.5) { print "float >= float (10.5 >= 10.5): true"; }
+    if (10.5 <= 10.5) { print "float <= float (10.5 <= 10.5): true"; }
+    if (10.5 == 10.5) { print "float == float (10.5 == 10.5): true"; }
+    if (10.5 != 5.1) { print "float != float (10.5 != 5.1): true"; }
+
+    ? Pruebas con string (solo == y !=)
+    string $s1 = "hola";
+    if ($s1 == "hola") { print "string == string ('hola' == 'hola'): true"; }
+    if ($s1 != "mundo") { print "string != string ('hola' != 'mundo'): true"; }
+
+    ? Pruebas con char (solo == y !=)
+    char $c1 = 'A';
+    if ($c1 == 'A') { print "char == char ('A' == 'A'): true"; }
+    if ($c1 != 'B') { print "char != char ('A' != 'B'): true"; }
+
+    ? Pruebas con bool (solo == y !=)
+    if (true == true) { print "bool == bool (true == true): true"; }
+    if (true != false) { print "bool != bool (true != false): true"; }
+
+    ? ===================================================
+    ? SECCIÓN 4: PRUEBAS DE CONCATENACIÓN (>>)
+    ? ===================================================
+    print "--- 4. Pruebas de Concatenación ---";
+    
+    ? FIX: La concatenación '>>' debe estar en una inicialización.
+    string $strbase = "Test: ";
+    
+    ? string >> string
+    string $strres1 = $strbase >> "string";
+    print $strres1; ? Test: string
+    
+    ? string >> int
+    string $strres2 = $strbase >> $i1; ? $i1 es 100
+    print $strres2; ? Test: 100
+
+    ? string >> float
+    string $strres3 = $strbase >> $f1; ? $f1 es 100.0
+    print $strres3; ? Test: 100.0
+
+    ? string >> char
+    string $strres4 = $strbase >> $c1; ? $c1 es 'A'
+    print $strres4; ? Test: A
+
+    ? string >> bool
+    string $strres5 = $strbase >> $b1; ? $b1 es true
+    print $strres5; ? Test: true
+    
+    ? Prueba de concatenación múltiple
+    ? FIX: Combinado en una sola declaración.
+    string $smulti = "Multi: " >> $i1 >> " (int), " >> $f1 >> " (float), " >> $c1 >> " (char), " >> $b1 >> " (bool)";
+    print $smulti;
+
+    ? ===================================================
+    ? SECCIÓN 5: PRUEBAS DE ARREGLOS (Énfasis en float)
+    ? ===================================================
+    print "--- 5. Pruebas de Arreglos ---";
+    
+    ? La declaración de arreglos ya incluye inicialización, por eso estaba bien.
+    float @farr = [10.1, 20.2, 30.3];
+    print "Arreglo float original en @farr[1]: ";
+    print @farr[1]; ? 20.2
+
+    @farr[1] = 99.9;
+    print "Arreglo float modificado en @farr[1]: ";
+    print @farr[1]; ? 99.9
+
+    ? Prueba de Arreglo de int
+    int @iarr = [1, 2, 3, 4, 5];
+    print "Arreglo int original en @iarr[0]: ";
+    print @iarr[0]; ? 1
+
+    @iarr[0] = 55;
+    print "Arreglo int modificado en @iarr[0]: ";
+    print @iarr[0]; ? 55
+
+    ? ===================================================
+    ? SECCIÓN 6: PRUEBAS DE E/S (cin)
+    ? ===================================================
+    print "--- 6. Pruebas de E/S (cin) ---";
+    
+    ? Declarar variables para E/S
+    ? FIX: Inicialización requerida
+    int $ioint = 0;
+    float $iofloat = 0.0;
+    string $iostring = "";
+
+    print "Por favor, ingrese un entero: ";
+    cin << $ioint;
+    print "Usted ingresó (int): ";
+    print $ioint;
+
+    print "Por favor, ingrese un flotante (ej. 12.34): ";
+    cin << $iofloat;
+    print "Usted ingresó (float): ";
+    print $iofloat;
+    
+    print "Por favor, ingrese un string: ";
+    cin << $iostring;
+    print "Usted ingresó (string): ";
+    print $iostring;
+
+    print "--- Fin del programa de prueba ---";
+end

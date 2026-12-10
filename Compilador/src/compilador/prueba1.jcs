@@ -1,0 +1,70 @@
+?Enunciado: Pide al usuario un número $n (cantidad de términos). Debes generar los primeros $n números de la serie de Fibonacci. 
+?A medida que los generas, verifica si cada número es Primo. Tu objetivo es encontrar e imprimir cuál es el Mayor Número Primo 
+?que también pertenece a la serie de Fibonacci dentro de esos primeros $n términos.
+?0,1,1,2,
+
+begin
+
+
+bool _VerificarPrimo(int $tempo){
+	int $con=1;
+	int $divisores=0;
+	while($con<=$tempo+1){
+		if($tempo%$con==0){
+		$divisores++;
+		}
+	$con++;
+	}
+	if($divisores>2){
+	return false;
+	}else{return true;}
+
+}
+
+
+
+void _Fibonacci(int $num,int $num2,int $lim){
+	int $cont=0;
+	int $ant=0;
+	int $mayor=0;
+	if($lim<1){
+	println "Ingrese un numero valido.";
+	}else{
+
+		println "Serie Fibonacci";
+		println 0;
+		println 1;
+		while($cont<=$lim-2){
+		$ant=$num+$num2;
+		println $ant;
+	
+		if($mayor<$ant){
+			if(_VerificarPrimo($ant)){
+			$mayor=$ant;	
+			}
+		}
+	
+		$num=$num2;
+		$num2=$ant;
+		$cont++;
+	
+		}
+	}
+	println "El numero mayor que es primo y pertenece a la Serie Fibonacci es: ">>$mayor;
+}	
+	
+
+
+
+
+int $nu2=1;
+int $n=0;
+int $limi=0;
+println "Introduce un numero: ";
+cin<<$limi;
+_Fibonacci($n,$nu2,$limi);
+
+
+
+
+end

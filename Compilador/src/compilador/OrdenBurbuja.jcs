@@ -1,0 +1,27 @@
+begin 
+
+int @datos=[8,1,4,0,9,2,6,7,5,3];
+
+int $cont=1;
+	while($cont!=0){
+		$cont=0;
+		int $base=0;
+		while($base<9){
+			if(@datos[$base]>@datos[$base+1]){	
+			int $comodin=@datos[$base+1];
+			@datos[$base+1]=@datos[$base];
+			@datos[$base]=$comodin;
+			$cont=1;		
+			}
+		$base++;
+		}	
+		
+	}
+int $con=0;
+while($con<10){
+	print "Posicion ">>$con+1>>":">>@datos[$con]; 
+	$con++;
+}
+
+
+end

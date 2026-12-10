@@ -1,0 +1,48 @@
+begin
+    ? ---
+    ? Archivo de prueba para los nuevos errores semánticos:
+    ? 1. 'case' duplicado en 'switch'
+    ? 2. Modificación de variable de control 'for'
+    ? ---
+
+    ? --- Prueba 1: 'case' duplicado ---
+    print "Iniciando prueba de 'case' duplicado...";
+    int $selector = 1;
+
+    switch ($selector) { 
+        case 1
+            print "Caso 1";
+        case 2
+            print "Caso 2";
+        case 1 ? <--- ERROR 1: Etiqueta 'case' duplicada: 1
+            print "Caso 1 (duplicado)";
+    }
+
+    print "Fin de prueba de 'case' duplicado.";
+
+    ? --- Prueba 2: Modificación de variable de control 'for' ---
+    print "Iniciando prueba de modificación de variable 'for'...";
+    
+    ? *** CORRECCIÓN: Declarar las variables ANTES de usarlas ***
+    int $i = 0;
+    int $k = 0;
+    
+    ? Asignar el valor inicial ANTES del bucle
+    $i = 1;
+    ? Bucle de 1 a 3 (según gramática for $i(fin, paso))
+    for $i(3, 1) { 
+        print $i;
+        
+        $i = 1; ? <--- ERROR 2: Asignación ilegal a la variable de control 'for' ($i) 
+    }
+
+    $k = 1;
+    for $k(5, 1) {
+        print $k;
+        
+        $k++; ? <--- ERROR 3: Modificación ilegal de la variable de control 'for' ($k) 
+    }
+    
+    print "Fin de pruebas semánticas.";
+    
+end

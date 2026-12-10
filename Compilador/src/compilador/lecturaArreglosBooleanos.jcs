@@ -1,0 +1,32 @@
+begin
+    bool @z = [false, false, false, false];
+    print "-------------------------------------";
+    print "Programa adivinador de tipos (BOOLEANOS)";
+    print "-------------------------------------";
+
+    ? Primera solicitud y entrada
+    print "Piensa en el primer BOOLEANO (true/false o 1/0) e ingresalo: ";
+    cin<<@z[0];
+
+    ? Segunda solicitud y entrada
+    print "Piensa en el segundo BOOLEANO (true/false o 1/0) e ingresalo: ";
+    cin<<@z[1];
+
+    ? Tercera solicitud y entrada
+    print "Piensa en el tercer BOOLEANO (true/false o 1/0) e ingresalo: ";
+    cin<<@z[2];
+
+    ? Cuarta solicitud y entrada
+    print "Piensa en el cuarto BOOLEANO (true/false o 1/0) e ingresalo: ";
+    cin<<@z[3];
+
+    print "-------------------------------------";
+    print "He adivinado!";
+    print "-------------------------------------";
+
+    ? Impresión de resultados
+    print "El booleano 1 en el que pensaste fue: ">>@z[0];
+    print "El booleano 2 en el que pensaste fue: ">>@z[1];
+    print "El booleano 3 en el que pensaste fue: ">>@z[2];
+    print "El booleano 4 en el que pensaste fue: ">>@z[3];
+end

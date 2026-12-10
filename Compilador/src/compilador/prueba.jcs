@@ -1,0 +1,26 @@
+begin
+
+int $numero = 0;
+print "Ingrese un número: ";
+cin<<$numero;
+void _contarPasos(int $n){
+        int $pasos = 0;
+        while($n != 1){
+            print $n>>endln;
+            if($n % 2 == 0){
+                $n = $n / 2;
+            }
+            else{
+                $n = $n * 3 + 1;
+            }
+            $pasos++;
+        }
+        println "Pasos: ">>$pasos;
+} 
+if($numero <= 0){
+    println "El número debe ser mayor que 0";
+}
+else{
+    _contarPasos($numero);
+}
+end
